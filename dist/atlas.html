@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111a1b"><meta name="description" content="Путешествие между опустевшими городами в мире «Сектора 54». Игровой прототип."><title>Сектор 54 · Дорога после 04:17</title><link rel="stylesheet" href="./style.css"><script defer src="./game.js"></script></head>
+<body>
+<main class="shell">
+<header class="mast"><div class="brand"><div class="sig" aria-hidden="true">54</div><div><div class="over">ГРАНИ ИСТОРИЙ / ПОЛЕВОЙ АТЛАС</div><h1>Сектор 54<span>.</span></h1></div></div><div class="status"><span>КУЗБАСС · 04:17</span><button id="audio" aria-pressed="false" title="Включить звуковые эффекты">Звук: выкл.</button></div></header>
+<div class="body">
+<section class="viewport" aria-label="Игровая карта и локации">
+<div id="stage" class="stage">
+<div id="terrain" class="terrain"></div><div class="shade"></div><div class="grain"></div>
+<div class="coords" id="coords">ПОЛЕВАЯ КАРТА<br><strong>Новокузнецк — Кемерово</strong></div>
+<div class="zoom" id="zoom"><button id="minus" aria-label="Уменьшить карту">−</button><button id="plus" aria-label="Увеличить карту">+</button></div>
+<div class="points" id="points"></div>
+<div class="mapcaption" id="mapcaption">Нажми на метку, чтобы осмотреть точку</div>
+<button id="mapback" class="mapback" hidden>На карту</button>
+</div>
+<nav id="trail" class="trail" aria-label="Точки маршрута"></nav>
+</section>
+<aside class="brief" aria-labelledby="heading">
+<div id="tag" class="over"></div><h2 id="heading"></h2><p id="prose"></p>
+<div id="actions" class="actions"></div>
+<div id="report" class="report" aria-live="polite"></div>
+<div class="ledger"><span>ПОЛЕВОЙ ЖУРНАЛ</span><span id="finds"></span></div>
+<ul id="logs"></ul>
+<button id="reset" class="quiet">Начать заново</button>
+</aside>
+</div>
+<footer class="foot"><span>ОТДЕЛЬНЫЙ ИГРОВОЙ ПРОТОТИП</span><span>Прогресс сохраняется в этом браузере</span></footer>
+</main></body></html>

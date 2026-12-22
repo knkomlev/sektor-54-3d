@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#0b0f14">
+ <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+ <meta name="description" content="Сектор 54: После сигнала — браузерная 3D-экспедиция по окраине Новокузнецка.">
+ <title>Сектор 54 · После сигнала</title>
+ <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<main id="world" aria-label="Исследуемый мир Сектора 54">
+ <canvas id="view" aria-label="Трёхмерная локация"></canvas>
+ <div class="vignette" aria-hidden="true"></div>
+ <div class="grain" aria-hidden="true"></div>
+
+ <header class="hud">
+  <div class="identity">
+   <div class="badge" aria-hidden="true">54</div>
+   <div>
+    <span class="over">ГРАНИ ИСТОРИЙ / ЭКСПЕДИЦИЯ</span>
+    <h1>Сектор 54</h1>
+   </div>
+  </div>
+  <div class="compass" aria-hidden="true"><span class="tick"></span><strong id="bearing">С</strong><span class="tick"></span></div>
+  <div class="hud-actions">
+   <button id="soundKey" class="windowbtn" type="button" aria-pressed="true" aria-label="Выключить звук">Звук</button>
+   <button id="mapKey" class="windowbtn" type="button" aria-label="Открыть карту" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>
+    <span>Карта</span><span id="hudCount" aria-hidden="true">0/8</span>
+   </button>
+  </div>
+ </header>
+
+ <aside class="mission" id="mission">
+  <button id="objectiveToggle" type="button" aria-expanded="true" aria-controls="objectiveBody">
+   <span class="signal" aria-hidden="true"></span><span>Текущая цель</span>
+   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <div id="objectiveBody">
+   <h2 id="objective">Найди источник сигнала</h2>
+   <p id="lead">Пройди вдоль путей к старому ретранслятору. По дороге осмотри станцию.</p>
+  </div>
+ </aside>
+
+ <aside class="scanner" id="scanner" aria-label="Полевой сканер">
+  <div class="scanner-head"><span>СКАНЕР</span><strong id="scanLabel">Эфир пуст</strong></div>
+  <canvas id="scope" width="220" height="54" aria-hidden="true"></canvas>
+  <div class="meter"><i id="scanNeedle"></i><b id="scanFill"></b></div>
+  <div class="scan-meta"><span id="flashState">Фонарь · вкл</span><span>F</span></div>
+ </aside>
+
+ <div id="districtLabel" class="location" aria-live="polite"><span>ЗОНА НАБЛЮДЕНИЯ</span><strong id="district">НОВОКУЗНЕЦК · ОКРАИНА</strong></div>
+ <div class="target-label" id="target" hidden></div>
+ <button class="interact" id="use" hidden><kbd>E</kbd><span>Осмотреть</span></button>
+ <output id="feedback" aria-live="polite"></output>
+
+ <div id="joystick" aria-label="Сенсорное управление"><i></i></div>
+ <div class="touch-actions" id="touchActions">
+  <button type="button" id="touchFlash" aria-label="Фонарик">F</button>
+  <button type="button" id="touchUse" aria-label="Осмотреть">E</button>
+  <button type="button" id="touchMap" aria-label="Карта">M</button>
+ </div>
+
+ <div class="bottom">
+  <div class="hints">
+   <span><kbd>WASD</kbd> ходить</span>
+   <span><kbd>Shift</kbd> бег</span>
+   <span><kbd>F</kbd> фонарь</span>
+   <span><kbd>E</kbd> осмотреть</span>
+   <span><kbd>Q / R</kbd> камера</span>
+  </div>
+  <button id="zoomView" class="windowbtn" type="button" aria-label="Переключить на вид сверху">Сверху</button>
+ </div>
+
+ <aside id="mapbox" class="mapbox" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
+  <div class="maphead"><div><div class="over">ПОЛЕВАЯ КАРТА</div><h2 id="mapTitle">Окраина</h2></div><button id="closeMap" class="windowbtn" type="button" aria-label="Закрыть карту">×</button></div>
+  <svg id="mapdraw" viewBox="-9 0 205 234" role="img" aria-label="Схема местности, положение героя и места для исследования">
+   <defs><pattern id="grid" width="17.8" height="15.7" patternUnits="userSpaceOnUse"><path d="M17.8 0H0V15.7" fill="none" stroke="#cbcdbc" stroke-opacity=".20" stroke-width=".55"/></pattern></defs>
+   <rect x="-9" width="205" height="234" fill="#121a1e"/><g id="mapTerrain"></g>
+   <rect x="-9" width="205" height="234" fill="url(#grid)"/><g id="mapRoutes"></g>
+   <g class="mapNorth" aria-hidden="true"><path d="M178 30V12l-4 6m4-6 4 6" fill="none" stroke="#efcf9d" stroke-width="1.2"/><text x="178" y="40" text-anchor="middle">С</text></g>
+   <g id="mapPins"></g><circle id="mapPlayer" r="4.5" fill="#75deeb" stroke="#132028" stroke-width="1.5"/>
+  </svg>
+  <p>Голубая точка показывает, где ты сейчас. До каждой метки нужно дойти пешком.</p>
+  <details class="finds"><summary id="findCount">Находки</summary><ul id="findList"></ul></details>
+  <a href="./" id="returnGame" hidden>Вернуться к своему сохранению</a>
+  <a href="./atlas.html">Предыдущая версия: иллюстрированный атлас</a>
+ </aside>
+
+ <section class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="intro-card">
+   <div class="dossier over"><span>ДЕЛО 054</span><span>04:17</span></div>
+   <p class="intro-place">КУЗБАСС · СТАНЦИЯ НОВОКУЗНЕЦК</p>
+   <h2 id="introTitle">После<br>сигнала</h2>
+   <p class="intro-copy" id="teletype">Город замолчал в 04:17. На пустом перроне ещё горит свет. А старый ретранслятор зовёт кого-то по имени.</p>
+   <div class="intro-actions">
+    <button id="start" type="button">Начать экспедицию</button>
+    <button id="continue" type="button" hidden>Продолжить</button>
+   </div>
+   <small>Маршрут 01 · Окраина Новокузнецка</small>
+   <small id="previewNote" hidden>Осмотр не меняет твоё сохранение.</small>
+  </div>
+ </section>
+
+ <section id="journal" role="dialog" aria-modal="true" aria-labelledby="entryTitle" hidden>
+  <div class="intro-card">
+   <div class="over" id="entryKind">ПОЛЕВОЙ ЖУРНАЛ</div>
+   <h2 id="entryTitle"></h2>
+   <p id="entryText"></p>
+   <div id="entryActions"></div>
+   <button id="closeEntry" class="windowbtn" type="button">Продолжить путь</button>
+  </div>
+ </section>
+
+ <section id="radioDesk" class="radio-desk" role="dialog" aria-modal="true" aria-labelledby="radioTitle" hidden>
+  <div class="radio-panel">
+   <div class="over">ПОЛЕВОЙ РАДИОПУЛЬТ</div>
+   <h2 id="radioTitle">Канал связи</h2>
+   <p id="radioCopy">Подстрой частоту. На 54.0 МГц эфир должен очиститься.</p>
+   <div class="radio-readout"><span id="freqValue">52.4</span><small>МГц</small></div>
+   <canvas id="radioScope" width="320" height="72" aria-hidden="true"></canvas>
+   <label class="tune">Подстройка
+    <input id="freqSlider" type="range" min="520" max="560" value="524" step="1">
+   </label>
+   <div class="radio-actions">
+    <button id="radioLock" type="button">Зафиксировать частоту</button>
+    <button id="radioClose" class="windowbtn" type="button">Отойти от пульта</button>
+   </div>
+  </div>
+ </section>
+
+ <noscript>Для экспедиции нужен JavaScript.</noscript>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

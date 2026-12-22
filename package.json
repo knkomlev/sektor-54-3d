@@ -1,0 +1,15 @@
+{
+  "name": "sektor-54-posle-signala",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Сектор 54: После сигнала — браузерная 3D-экспедиция",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/world.test.mjs tests/route.test.cjs tests/gameplay.test.mjs",
+    "serve": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "license": "UNLICENSED"
+}
