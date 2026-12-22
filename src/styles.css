@@ -32,8 +32,15 @@ button{color:inherit;cursor:pointer;font:700 .95rem system-ui;min-height:44px;pa
 button:hover{background:#24343a;border-color:#e89b3c88}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffe4a0;outline-offset:3px}
 .windowbtn{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-size:.86rem}
-.windowbtn svg{width:18px;height:18px}
-#hudCount{font:700 .74rem var(--mono);color:var(--warm);border-left:1px solid var(--edge);padding-left:8px}
+.windowbtn svg{width:18px;height:18px;flex:0 0 auto}
+#soundKey .icon-sound-off{display:none}
+#soundKey.is-off .icon-sound-on{display:none}
+#soundKey.is-off .icon-sound-off{display:block}
+#hudCount{display:inline-flex;align-items:center;gap:5px;font:700 .74rem var(--mono);color:var(--warm);border-left:1px solid var(--edge);padding-left:8px}
+#hudCount svg{width:13px;height:13px}
+.key-hint{margin-left:2px;opacity:.78}
+.goal-icon{width:16px;height:16px;color:var(--warm);flex:0 0 auto}
+.scan-icon{width:13px;height:13px;margin-right:6px;vertical-align:-2px}
 .mission{position:absolute;top:84px;left:max(18px,env(safe-area-inset-left));width:min(320px,calc(100% - 36px));border:1px solid var(--edge);background:linear-gradient(135deg,#121a20ee,#10161ad9);pointer-events:auto;transition:opacity .5s ease,transform .5s ease}
 #objectiveToggle{display:flex;align-items:center;width:100%;gap:9px;padding:8px 12px;background:transparent;border:0;font:700 .8rem var(--mono);color:#e6dbc4}
 #objectiveToggle svg{margin-left:auto;width:15px;height:15px;rotate:180deg;transition:rotate .45s ease}
@@ -43,7 +50,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffe4
 #objective{font-size:1.08rem;line-height:1.2;margin:0 0 6px}
 #lead{font-size:.88rem;color:var(--pale)}
 .scanner{position:absolute;top:84px;right:max(18px,env(safe-area-inset-right));width:min(230px,46vw);padding:10px 12px;border:1px solid #66f0a533;background:#0d1518e8;transition:opacity .5s ease}
-.scanner-head{display:flex;justify-content:space-between;gap:8px;font:700 .68rem var(--mono);letter-spacing:.12em;color:var(--phosphor)}
+.scanner-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 .68rem var(--mono);letter-spacing:.12em;color:var(--phosphor)}
+.scanner-head span{display:inline-flex;align-items:center}
 .scanner-head strong{color:#d7f8e6;letter-spacing:0;font-size:.74rem}
 #scope{display:block;width:100%;height:54px;margin:6px 0;background:#07110e;border:1px solid #66f0a522}
 .meter{position:relative;height:8px;background:#1a2420;border:1px solid #66f0a533}
@@ -56,6 +64,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffe4
 .location strong{font:800 clamp(.82rem,1.8vw,1.1rem)/1.6 var(--mono)}
 .target-label{position:absolute;pointer-events:none;translate:-50% -100%;padding:5px 8px;font:700 .86rem system-ui;background:#121a1ee8;border:1px solid var(--edge);white-space:nowrap}
 .interact{position:absolute;left:50%;translate:-50%;bottom:13%;display:flex;align-items:center;gap:9px;background:linear-gradient(120deg,#f0c27a,#e89b3c);color:#1a140e;border:0}
+.interact svg{width:18px;height:18px}
 .hints{font-size:.86rem;display:flex;gap:12px;flex-wrap:wrap;color:var(--pale);text-shadow:0 2px 4px #000}
 kbd{font:700 .8rem var(--mono);background:#121a1ed9;border:1px solid var(--edge);border-radius:3px;padding:.12em .4em}
 .bottom{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
@@ -95,7 +104,12 @@ kbd{font:700 .8rem var(--mono);background:#121a1ed9;border:1px solid var(--edge)
 #joystick{display:none;position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:16px;width:112px;height:112px;border:1px solid #e2ebd167;border-radius:50%;background:#12202666;touch-action:none}
 #joystick i{position:absolute;left:50%;top:50%;width:40px;height:40px;translate:-50% -50%;border-radius:50%;background:#f0d7a268;border:1px solid #f5e9bb80;pointer-events:none}
 .touch-actions{display:none;position:absolute;right:14px;bottom:max(22px,env(safe-area-inset-bottom));gap:8px}
-.touch-actions button{width:52px;height:52px;border-radius:50%;font:800 1rem var(--mono);background:#142026ee}
+.touch-actions button{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;padding:0;background:#142026ee;color:#d7c39a}
+.touch-actions button svg{width:24px;height:24px}
+.touch-actions .key-hint{position:absolute;right:4px;bottom:3px;margin:0;padding:0 3px;font-size:.58rem;line-height:1.2}
+#touchFlash.is-on{color:#1a140e;background:linear-gradient(160deg,#f0c27a,#e89b3c);border-color:#f0c27a;box-shadow:0 0 16px #e89b3c66}
+#touchUse.is-ready{color:#eafff4;border-color:#66f0a5aa;box-shadow:0 0 14px #66f0a555;animation:usePulse 1.4s ease-in-out infinite}
+@keyframes usePulse{50%{box-shadow:0 0 20px #66f0a588;transform:scale(1.04)}}
 .graphics-note{position:absolute;bottom:16px;right:110px;color:#d4dec3;font:.72rem var(--mono);opacity:.75;pointer-events:none}
 body:not(.playing) .hud,body:not(.playing) .mission,body:not(.playing) .scanner,body:not(.playing) .bottom,body:not(.playing) #joystick,body:not(.playing) .touch-actions,body:not(.playing) .location{visibility:hidden}
 body.panel-open #joystick,body.panel-open .bottom,body.panel-open .mission,body.panel-open .scanner,body.panel-open .touch-actions,body.panel-open #districtLabel,body.panel-open #feedback{visibility:hidden}
@@ -107,21 +121,25 @@ body.panel-open #joystick,body.panel-open .bottom,body.panel-open .mission,body.
  .identity h1{font-size:22px}
  .identity .over{font-size:.55rem}
  .mission{top:66px;left:12px;width:min(270px,calc(100% - 24px))}
- .scanner{top:auto;bottom:168px;right:12px;width:min(196px,52vw);padding:8px}
- .location{top:auto;bottom:228px;left:auto;right:12px;translate:0;text-align:right}
+ .scanner{top:auto;bottom:156px;right:12px;width:min(158px,44vw);padding:7px 8px}
+ .scanner-head{letter-spacing:.08em;font-size:.6rem}
+ .scanner-head strong{font-size:.66rem}
+ .scan-meta{margin-top:5px;font-size:.62rem}
+ .location{top:118px;bottom:auto;left:12px;right:12px;translate:0;text-align:center}
  .bottom{left:auto;right:12px;bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px))}
  .interact{left:auto;right:14px;translate:0;bottom:max(148px,calc(env(safe-area-inset-bottom) + 132px))}
  #feedback:not(:empty){bottom:auto;top:42%;max-width:78%;font-size:.9rem}
  .touch-actions{bottom:max(22px,env(safe-area-inset-bottom));right:14px}
  #zoomView{display:none}
- .intro{place-items:end start;padding:22px;background:linear-gradient(0deg,#0b0f14ee 8%,#10182099 55%,transparent 96%)}
+ .intro{place-items:end start;padding:22px;background:linear-gradient(0deg,#0b0f14f2 10%,#101820aa 48%,#10182033 78%,transparent 100%)}
  .intro #introTitle{font-size:clamp(50px,14vw,74px)}
  .mapbox{right:12px;top:62px}
- #scope{height:42px}
+ #scope{height:34px;margin:4px 0}
+ .touch-actions .key-hint,.hud .key-hint,.scanner .key-hint,.interact .key-hint{display:none}
 }
 @media (max-width:390px){
- .scanner{width:min(188px,54vw);padding:8px}
- .hud-actions .windowbtn span{display:none}
+ .scanner{width:min(148px,42vw);padding:6px 7px}
+ .hud-actions .windowbtn > span:not(#hudCount),.hud-actions .hud-label{display:none}
  .mission{width:min(248px,calc(100% - 24px))}
 }
 @media (prefers-reduced-motion:reduce){

@@ -48,6 +48,8 @@ export function makePost(scene,m){
  beam([x-.40,y+1.34,z-1.37],[x-.58,y+2.13,z-1.45],.04,'#babea5');
  box(x-1.78,y+.49,z-.90,.56,.67,.56,'#836c53','wet');barrier(x-1.78,z-.90,.56,.56);
  box(x+.2,y+2.80,z+.11,.52,.09,.36,warm,'glow');
+ box(x+2.9,y+3.55,z-2.4,.08,1.4,.08,'#6d746c','metal');
+ box(x+2.9,y+4.28,z-2.4,.16,.08,.16,'#ff5a42','glow');
  const lamp=new T.PointLight('#ffbb78',31,8,2);lamp.position.set(x+.2,y+2.64,z+.11);scene.add(lamp);
  const pane=new T.PointLight('#ffba74',18,7,2);pane.position.set(x+2.52,y+1.98,front+.74);scene.add(pane);
  // Bent barrier, striped plank, desk and a weathered direction sign.

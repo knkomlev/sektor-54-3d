@@ -38,12 +38,12 @@ export function platform(scene,m){
     box(u,h+.305,v,.609,.056,.645,['#425968','#4b696d','#5f7777','#526f73','#647778'][Math.floor(r()*5)],'wet');
     if(r()>.66)box(u+.04,h+.336,v-.01,.45,.006,.019,'#324851','matte',r()*1.8);
    }
-   for(let i=0;i<18;i++){
-    const u=-15.82+i*1.63,v=30.56+(r()-.5)*1.16;
-    add('sheen','sheen',u,Math.max(h+.337,.174,height(u,v)+.048)+i*.0004,v,.37+r()*.64,1,.48+r()*.53,i%3?'#25445c':'#455f75',r()*6.28);
-   }
-   for(const [x,z,c] of [[-16.98,28.25,'#b85c24'],[-14.43,28.78,'#aa582c'],[-9.35,28.39,'#b16535'],[-6.93,29.03,'#a85b23'],[-3.4,29.1,'#c27a37'],[3.95,29.1,'#ae5727'],[11.2,29.08,'#a24c1d']]){
-    for(let j=0;j<4;j++)add('sheen','sheen',x+(r()-.5)*.11,(x<-5.1?h+.341:.166)+j*.003,z+j*.44,.34-j*.04,1,.71-j*.095,c,.13*(r()-.5));
+   for(const u of [-17,-14.48,-11.96,-9.44,-6.92]){
+    box(u,h+2.42,26.34,.04,1.42,.03,'#d7c39a','enamel');
+    box(u,h+2.42,26.34,1.08,.04,.03,'#d7c39a','enamel');
+    const spill=new T.PointLight('#ffb066',10,4.2,2);
+    spill.position.set(u,h+1.7,27.15);
+    scene.add(spill);
    }
    // Contrasting detail colour, not merely a post-processing tint.
    for(const z of [14.5,22.3]){

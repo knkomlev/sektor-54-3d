@@ -10,7 +10,7 @@ import {frontier,views} from './frontier.js';
 import {platform} from './platform.js';
 import {details} from './detail.js';
 import {softwareRenderer} from './paint.js';
-import {createTraveler} from './character.js';
+import {createTraveler, addLampVolume} from './character.js';
 import {createAtmosphere,createEchoes,districtName,surfaceAt,zoneAt} from './atmosphere.js';
 import {createAudio} from './audio.js';
 import {scanSignal,tuneLock} from './scanner.js';
@@ -39,25 +39,38 @@ export function boot(){
 function startWorld(renderer,composer,software){
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=software?1.05:1.22;
+ renderer.toneMappingExposure=software?1.05:1.18;
  if(renderer.shadowMap){renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap}
- let ratio=innerWidth<700?.95:Math.min(devicePixelRatio,1.4);
+ let ratio=Math.min(window.devicePixelRatio||1,2);
  renderer.setPixelRatio(ratio);
 
  const scene=new T.Scene();
  scene.background=new T.Color('#0b0f14');
  scene.fog=new T.FogExp2('#1a242c',.017);
 
- const sky=new T.Mesh(new T.SphereGeometry(190,32,20),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,
-  uniforms:{sun:{value:new T.Vector3(-.62,.08,-.74).normalize()}},
+ const sky=new T.Mesh(new T.SphereGeometry(190,40,24),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,fog:false,
+  uniforms:{sun:{value:new T.Vector3(-.62,.08,-.74).normalize()},time:{value:0}},
   vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 dir;uniform vec3 sun;void main(){
-    vec3 n=normalize(dir);float h=pow(max(0.,n.y),.55);
+  fragmentShader:`varying vec3 dir;uniform vec3 sun;uniform float time;
+   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+   void main(){
+    vec3 n=normalize(dir);float h=clamp(n.y,0.,1.);
     float g=max(0.,dot(n,sun));
-    vec3 c=mix(vec3(.07,.09,.12),vec3(.03,.05,.08),h);
-    c=mix(c,vec3(.28,.18,.10),pow(g,6.)*.55*(1.-h*.5));
-    c+=vec3(.55,.28,.08)*(pow(g,48.)*.12);
+    vec3 zenith=vec3(.05,.08,.14);
+    vec3 mid=vec3(.14,.16,.22);
+    vec3 horizon=vec3(.55,.32,.16);
+    vec3 c=mix(horizon,mid,smoothstep(0.,.22,h));
+    c=mix(c,zenith,smoothstep(.18,.78,h));
+    c=mix(c,vec3(.55,.30,.14),pow(g,5.)*.42*(1.-h*.55));
+    c+=vec3(.72,.38,.12)*pow(g,42.)*.16;
+    float clouds=noise(n.xz*3.4+vec2(time*.008,0.))+.5*noise(n.xz*8.1-time*.006);
+    float band=smoothstep(.04,.18,h)*(1.-smoothstep(.42,.72,h));
+    c=mix(c,c+vec3(.08,.07,.06),smoothstep(.48,.78,clouds)*band*.55);
+    float stars=step(.992,hash(floor(n.xz*180.+n.y*90.)))*smoothstep(.28,.7,h);
+    c+=stars*.35;
     gl_FragColor=vec4(c,1.);
    }`
  }));
@@ -72,8 +85,15 @@ function startWorld(renderer,composer,software){
 
  const tex=landscape(scene), m=models(scene,tex);
  createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);m.flush();
+ if(!software){
+  for(const light of scene.children.filter(o=>o.isPointLight&&o.position.y>2.15&&o.intensity>=18)){
+   addLampVolume(scene,light.position.x,light.position.y,light.position.z,light.position.y>4?1.15:.82);
+  }
+ }
 
  const traveler=createTraveler(scene);
+ const beacons=[], beaconLights=[];
+ scene.traverse(o=>{if(o.userData.beacon)beacons.push(o);if(o.userData.beaconLight)beaconLights.push(o)});
  const air=createAtmosphere(scene);
  const echoes=createEchoes(scene);
  const audio=createAudio();
@@ -82,7 +102,7 @@ function startWorld(renderer,composer,software){
   try{
    composer=new EffectComposer(renderer);
    composer.addPass(new RenderPass(scene,camera));
-   const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.28,.42,.88);
+   const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.18,.32,.92);
    composer.addPass(bloom);
    composer.addPass(new OutputPass());
    composer.setPixelRatio(ratio);
@@ -147,7 +167,13 @@ function startWorld(renderer,composer,software){
  function showFinds(){
   const n=journalIds.filter(discovered).length;
   setText($('findCount'),`Находки: ${n} / ${journalIds.length}`);
-  setText($('hudCount'),`${n}/${journalIds.length}`);
+  const count=$('hudCount');
+  if(count){
+   const icon=count.querySelector('svg');
+   count.replaceChildren();
+   if(icon)count.append(icon);
+   count.append(`${n}/${journalIds.length}`);
+  }
   for(const [id,d] of mapMarks){
    d.dot.setAttribute('fill',discovered(id)?'#ffcd87':d.secret?'#78948e':'#c3d7c8');
    d.text.hidden=d.secret&&!discovered(id);
@@ -245,17 +271,27 @@ function startWorld(renderer,composer,software){
  $('use').onclick=interact;
  $('touchUse').onclick=interact;
  $('touchMap').onclick=()=>showMap(!fullMap);
+ const syncSound=()=>{
+  $('soundKey').setAttribute('aria-pressed',String(audio.enabled));
+  $('soundKey').setAttribute('aria-label',audio.enabled?'Выключить звук':'Включить звук');
+  $('soundKey').classList.toggle('is-off',!audio.enabled);
+  const label=$('soundKey').querySelector('.hud-label');
+  if(label)label.textContent=audio.enabled?'Звук':'Тишина';
+ };
  $('soundKey').onclick=()=>{
   audio.unlock();
   audio.setEnabled(!audio.enabled);
-  $('soundKey').setAttribute('aria-pressed',String(audio.enabled));
-  $('soundKey').textContent=audio.enabled?'Звук':'Тишина';
+  syncSound();
  };
  const toggleFlash=()=>{
   traveler.setFlashlight(!traveler.flashlight());
   audio.flash();
   setText($('flashState'),traveler.flashlight()?'Фонарь · вкл':'Фонарь · выкл');
+  $('touchFlash').classList.toggle('is-on',traveler.flashlight());
+  $('touchFlash').setAttribute('aria-pressed',String(traveler.flashlight()));
  };
+ $('touchFlash').classList.add('is-on');
+ $('touchFlash').setAttribute('aria-pressed','true');
  $('touchFlash').onclick=toggleFlash;
  $('zoomView').onclick=()=>{
   const top=distGoal<11;
@@ -451,7 +487,11 @@ function startWorld(renderer,composer,software){
   cameraFocus.lerp(vec,1-Math.exp(-9*dt));
   camera.position.set(cameraFocus.x+Math.sin(yaw)*cDist,cameraFocus.y+cameraY,cameraFocus.z+Math.cos(yaw)*cDist);
   camera.lookAt(cameraFocus);sky.position.copy(camera.position);
+  if(sky.material.uniforms?.time)sky.material.uniforms.time.value=elapsed;
   sun.position.set(s.x-26,38,s.z+18);sun.target.position.set(s.x,0,s.z);
+  const beaconOn=Math.sin(elapsed*4.2)>.15;
+  for(const beacon of beacons)beacon.material.color.set(beaconOn?'#ff4a38':'#4a1814');
+  for(const light of beaconLights)light.intensity=beaconOn?18:1.2;
 
   let pick=null, range=2.8;
   for(const {a,item,glow} of rings){
@@ -464,6 +504,7 @@ function startWorld(renderer,composer,software){
    if(d<range){pick=a;range=d}
   }
   near=pick;$('use').hidden=!near||!walking;
+  $('touchUse').classList.toggle('is-ready',Boolean(near&&walking));
   if(near&&walking){
    setText($('use').lastElementChild,near.name);
    vec.set(near.x,floor(near.x,near.z)+1.7,near.z).project(camera);
@@ -486,7 +527,7 @@ function startWorld(renderer,composer,software){
 
   if(composer)composer.render();else renderer.render(scene,camera);
   if(now-lastR>1000){
-   if(lastR&&frames<26&&ratio>.74){ratio=Math.max(.74,ratio-.16);renderer.setPixelRatio(ratio);composer?.setPixelRatio(ratio);resize()}
+   if(lastR&&frames<18&&ratio>1.25){ratio=Math.max(1.25,ratio-.15);renderer.setPixelRatio(ratio);composer?.setPixelRatio(ratio);resize()}
    lastR=now;frames=0;
   }else frames++;
   requestAnimationFrame(frame);

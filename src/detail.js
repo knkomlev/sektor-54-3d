@@ -12,7 +12,7 @@ export function details(scene,m){
   const u=-18.05+i*.46+(row%2)*.22, v=h0+.77+row*.276;
   const windows=[-17,-14.48,-11.96,-9.44,-6.92];
   if(u> -5.84||(v>h0+1.50&&v<h0+3.43&&windows.some(w=>Math.abs(u-w)<.76)))continue;
-  box(u,v,face,.427,.248,.041,brick[(i+2*row+Math.floor(r()*5))%brick.length],'matte');
+  if((i+row)%4===0)box(u,v,face,.427,.248,.041,brick[(i+2*row+Math.floor(r()*5))%brick.length],'brk');
  }
  for(const u of [-18.14,-5.84]){
   box(u,h0+2.35,face+.15,.25,3.54,.21,'#b4a98b','conc');

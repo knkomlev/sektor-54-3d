@@ -30,6 +30,7 @@ export function frontier(scene,m){
     const c=hues[Math.floor(r()*hues.length)],sz=1.48+r()*1.23;
     add('ball','leaf',u,y+s*ht+1.12,v,sz,sz*.79,sz*.88,c,a,.12,.17);
     add('ball','leaf',u+Math.cos(a)*.37,y+s*ht+1.52,v+Math.sin(a)*.34,sz*.58,sz*.63,sz*.65,hues[(j+2)%hues.length],a+.69);
+    add('ball','leaf',u+Math.cos(a+.8)*sz*.28,y+s*ht+1.34,v+Math.sin(a+.8)*sz*.24,sz*.36,sz*.30,sz*.34,hues[(j+4)%hues.length],a+1.1);
    }
   }
   for(let j=0;j<250;j++){

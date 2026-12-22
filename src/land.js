@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeSurfaceMaps, applyMaps} from './textures.js';
 export const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 export const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function seeded(seed){return ()=>{seed=Math.imul(seed,1664525)+1013904223>>>0;return seed/4294967296}}
@@ -20,28 +21,14 @@ export function height(x,z){
 }
 function color(s){return new T.Color(s)}
 function texture(kind){
- const can=document.createElement('canvas');can.width=can.height=256;const ctx=can.getContext('2d'),rand=seeded(kind==='brick'?233:kind==='concrete'?89:8);
- ctx.fillStyle=kind==='brick'?'#6c6254':kind==='concrete'?'#92958a':'#d0cfc0';ctx.fillRect(0,0,256,256);
- if(kind==='brick')for(let y=0;y<16;y++)for(let x=-1;x<8;x++){const n=rand();ctx.fillStyle=`hsl(${10+n*17},${19+n*17}%,${30+n*21}%)`;ctx.fillRect(x*32+(y%2)*16+1,y*16+1,30,14);if(n>.55){ctx.fillStyle='#ffcb9c45';ctx.fillRect(x*32+(y%2)*16+3,y*16+2,28,2)}}
- for(let i=0;i<8700;i++){const k=rand();ctx.fillStyle=k>.53?`rgba(255,248,211,${k*.24})`:`rgba(15,28,23,${k*.39})`;ctx.fillRect(rand()*256,rand()*256,rand()*4+1,rand()*3+1)}
- if(kind!=='ground')for(let i=0;i<90;i++){ctx.fillStyle='#364b3860';ctx.fillRect(rand()*256,rand()*256,1,13*rand()+3)}
- if(kind==='enamel'||kind==='wet'){
-  ctx.fillStyle=kind==='enamel'?'#d3d4c6':'#929c9f';ctx.fillRect(0,0,256,256);
-  for(let i=0;i<6200;i++){
-   const k=rand(),x=rand()*256,y=rand()*256;
-   ctx.fillStyle=k>.54?`rgba(245,238,216,${k*.24})`:`rgba(12,21,30,${k*.21})`;
-   ctx.fillRect(x,y,1+rand()*2.9,1+rand()*2.6);
-  }
-  for(let i=0;i<92;i++){
-   const x=rand()*256,y=rand()*256,k=rand();
-   ctx.fillStyle=kind==='enamel'?(k>.58?'#9b6749b0':'#66524177'):(k>.58?'#dbe3db42':'#26334542');
-   ctx.fillRect(x,y,1.2+rand()*4,kind==='enamel'?4+rand()*29:1+rand()*6);
-  }
- }
- const t=new T.CanvasTexture(can);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+ const mobile=typeof innerWidth==='number'&&innerWidth<700;
+ return makeSurfaceMaps(kind, kind==='brick'?(mobile?512:1024):512);
 }
+function mapOf(tex){return tex?.map??tex??null}
 export function landscape(scene){
- const matGround=new T.MeshStandardMaterial({vertexColors:true,map:texture('ground'),roughness:.89});
+ const groundMaps=texture('ground');
+ const matGround=new T.MeshStandardMaterial({vertexColors:true,map:groundMaps.map,roughness:.86,roughnessMap:groundMaps.roughnessMap,normalMap:groundMaps.normalMap,bumpMap:groundMaps.bumpMap,bumpScale:.04});
+ groundMaps.map.repeat.set(28,28);groundMaps.normalMap.repeat.set(28,28);groundMaps.roughnessMap.repeat.set(28,28);groundMaps.bumpMap.repeat.set(28,28);
  const g=new T.PlaneGeometry(230,235,216,216).rotateX(-Math.PI/2).translate(0,0,-13),p=g.attributes.position,uv=g.attributes.uv,C=[];
  const greens=[color('#2a3c34'),color('#1c2c2a'),color('#3a4634')], sand=color('#6d6754'), wet=color('#152226'), gravel=color('#3c4442');
  const gold=color('#6a5330');
@@ -72,11 +59,12 @@ export function landscape(scene){
    float ripple=sin(w.z*5.+sin(w.x*2.7-time*.7)*1.6-time*2.);
    float run=sin(w.z*11.+w.x*1.1-time*3.1);
    float spark=pow(.5+.5*sin(w.x*18.+w.z*9.-time*4.2),18.);
-   float wave=pow(.5+.5*ripple,7.)*.10+pow(.5+.5*run,10.)*.04+spark*.12;
-   vec3 c=mix(vec3(.015,.04,.07),vec3(.04,.10,.13),smoothstep(2.9,7.5,b)*.72);
-   c=mix(c,vec3(.12,.24,.28),wave+pow(max(0.,1.-depth*.017),2.)*.08);
-   float amber=exp(-pow((b-6.1)*.92,2.)-pow((w.z+19.2)*.34,2.))*pow(.5+.5*ripple,7.)*.42;
-   c=mix(c,vec3(.72,.46,.18),amber);
+   float wave=pow(.5+.5*ripple,7.)*.08+pow(.5+.5*run,10.)*.03+spark*.16;
+   vec3 c=mix(vec3(.012,.03,.05),vec3(.03,.08,.11),smoothstep(2.9,7.5,b)*.72);
+   c=mix(c,vec3(.16,.30,.34),wave+pow(max(0.,1.-depth*.017),2.)*.10);
+   float amber=exp(-pow((b-6.1)*.92,2.)-pow((w.z+19.2)*.34,2.))*pow(.5+.5*ripple,7.)*.55;
+   float lamp=exp(-pow((b-5.4)*.7,2.)-pow((w.z+20.0)*.22,2.))*spark*.35;
+   c=mix(c,vec3(.86,.58,.24),amber+lamp);
    float fres=pow(1.-clamp(normalize(-vView).y,0.,1.),2.4);
    c=mix(c,vec3(.08,.14,.18),fres*.28);
    float edge=smoothstep(3.2,4.5,b);
@@ -86,20 +74,22 @@ export function landscape(scene){
    gl_FragColor=vec4(mix(c,fogColor,clamp(f,0.,.96)),alpha);
   }`});
  scene.add(new T.Mesh(water,waterMat));
- return {waterMat,brick:texture('brick'),concrete:texture('concrete'),enamel:texture('enamel'),wet:texture('wet')};
+ return {waterMat,brick:texture('brick'),concrete:texture('concrete'),enamel:texture('enamel'),wet:texture('wet'),wood:texture('wood')};
 }
 export function models(scene,tex){
  const solids=[], pools=new Map(), dummy=new T.Object3D();let layer='';
  function group(label,fn){const saved=layer;layer=label;try{fn()}finally{layer=saved}}
- const geos={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,9),fir:new T.ConeGeometry(.5,1,8),stone:new T.DodecahedronGeometry(.54,0),ball:new T.IcosahedronGeometry(.52,1),roof:new T.CylinderGeometry(1,1,1,3,1,false,Math.PI)};
+ const geos={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,12),fir:new T.ConeGeometry(.5,1,10),stone:new T.DodecahedronGeometry(.54,0),ball:new T.IcosahedronGeometry(.52,2),roof:new T.CylinderGeometry(1,1,1,3,1,false,Math.PI)};
  const mats={
-  enamel:new T.MeshStandardMaterial({color:0xffffff,map:tex.enamel??null,roughness:.38,metalness:.22}),
-  wet:new T.MeshStandardMaterial({color:0xffffff,map:tex.wet??null,bumpMap:tex.wet??null,bumpScale:.073,roughness:.16,metalness:.18}),
-  sheen:new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.78,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.AdditiveBlending}),
-  metal:new T.MeshStandardMaterial({color:0xffffff,roughness:.58,metalness:.34}), matte:new T.MeshStandardMaterial({color:0xffffff,roughness:.94}),
-  brk:new T.MeshStandardMaterial({color:0xffffff,map:tex.brick,roughness:.91}), conc:new T.MeshStandardMaterial({color:0xffffff,map:tex.concrete,roughness:.85}),
-  leaf:new T.MeshStandardMaterial({color:0xffffff,roughness:.92}), glow:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}), grass:new T.MeshStandardMaterial({color:0xffffff,roughness:1,side:T.DoubleSide})
+  enamel:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.36,metalness:.24}),tex.enamel?.map?tex.enamel:null,2),
+  wet:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.22,metalness:.28}),tex.wet?.map?tex.wet:null,3),
+  sheen:new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.AdditiveBlending}),
+  metal:new T.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.38}), matte:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.9}),tex.wood?.map?tex.wood:null,2),
+  brk:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.88}),tex.brick?.map?tex.brick:null,3), conc:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.82}),tex.concrete?.map?tex.concrete:null,2),
+  leaf:new T.MeshStandardMaterial({color:0xffffff,roughness:.9}), glow:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}), grass:new T.MeshStandardMaterial({color:0xffffff,roughness:.92,side:T.DoubleSide})
  };
+ if(!tex.brick?.map&&tex.brick){mats.brk.map=mapOf(tex.brick)}
+ if(!tex.concrete?.map&&tex.concrete){mats.conc.map=mapOf(tex.concrete)}
  const windTime={value:0};
  function sway(mat,amp,freq){
   mat.userData.wind=windTime;
@@ -119,7 +109,14 @@ export function models(scene,tex){
  }
  sway(mats.grass,.11,1.35);
  sway(mats.leaf,.045,.92);
- const tuft=new T.BufferGeometry();tuft.setAttribute('position',new T.Float32BufferAttribute([-.23,0,0,-.04,0,0,-.10,.64,.06,.02,0,.03,.19,0,.11,.29,.88,.15,-.07,0,-.12,.08,0,-.12,.06,1,-.28],3));tuft.computeVertexNormals();geos.tuft=tuft;
+ const tuft=new T.BufferGeometry();
+ const blades=[];
+ for(let i=0;i<7;i++){
+  const a=i/7*Math.PI*2, lean=.08+(i%3)*.03, h=.55+(i%4)*.12;
+  const x=Math.cos(a)*.16, z=Math.sin(a)*.16;
+  blades.push(x-.03,0,z, x+.03,0,z, x+Math.cos(a)*lean,h,z+Math.sin(a)*lean);
+ }
+ tuft.setAttribute('position',new T.Float32BufferAttribute(blades,3));tuft.computeVertexNormals();geos.tuft=tuft;
  const sheen=new T.BufferGeometry(),pts=[],shade=[];const N=16;
  function peak(i,r,level){const a=i/N*Math.PI*2;return [Math.cos(a)*r*(.94+.08*Math.sin(i*7)),0,Math.sin(a)*r,level]}
  function tri(a,b,c){for(const p of [a,b,c]){pts.push(p[0],p[1],p[2]);shade.push(p[3],p[3],p[3])}}
@@ -139,7 +136,8 @@ export function models(scene,tex){
   box(x+.43,y+h,z,.94,.13,.19,c,'metal');
   box(x+.83,y+h-.08,z,.51,.21,.33,'#887771','metal');
   box(x+.83,y+h-.205,z,.39,.04,.24,'#ffd289','glow');
-  const light=new T.PointLight('#ffc480',35,13,2);light.position.set(x+.83,y+h-.34,z);scene.add(light)
+  add('cyl','metal',x+.83,y+h-.28,z,.22,.10,.22,'#3a403c');
+  const light=new T.PointLight('#ffc480',38,14,2);light.position.set(x+.83,y+h-.34,z);scene.add(light)
  }
  function roof(x,y,z,w,d,pitch,c){
   const r=Math.atan2(pitch,w/2);
@@ -164,15 +162,20 @@ export function models(scene,tex){
  function pine(x,z,s,kind=0){
   const y=height(x,z),twist=rnd()*Math.PI,greens=kind?['#394e43','#53644a','#617257']:['#274841','#3c5a4d','#56725a'];
   add('cyl','matte',x,y+s*.42,z,s*.077,s*.84,s*.08,'#594e41',twist,0,.05);
-  for(let i=0;i<5;i++){
-   let c=greens[i<2?0:i<4?1:2], width=s*(.57-i*.091);
-   add('fir','leaf',x+(i%2?.1:-.09)*s*.20,y+s*(.41+i*.145),z+.11*i,width,s*(.42-i*.044),width*(.85+rnd()*.23),c,twist+i*.79,0,.039*(i%2?1:-1));
+  for(let i=0;i<7;i++){
+   let c=greens[i<2?0:i<5?1:2], width=s*(.62-i*.07);
+   add('fir','leaf',x+(i%2?.08:-.07)*s*.18,y+s*(.36+i*.11),z+.08*i,width,s*(.34-i*.028),width*(.88+rnd()*.18),c,twist+i*.7,0,.03*(i%2?1:-1));
+   add('ball','leaf',x+Math.cos(twist+i)*s*.12,y+s*(.48+i*.09),z+Math.sin(twist+i)*s*.12,width*.42,width*.28,width*.4,c,twist);
   }
  }
  function birch(x,z,s){
   const y=height(x,z);add('cyl','matte',x,y+s*.39,z,.14,s*.78,.14,'#afa992');
   for(let j=0;j<6;j++){const h=y+s*(.33+j*.091),t=j*2.39;beam([x,h,z],[x+Math.cos(t)*s*.21,h+s*.22,z+Math.sin(t)*s*.21],.071,'#787f68','matte');box(x+.013,h-.25,z,.15,.046,.15,'#505044')}
-  for(let j=0;j<6;j++){const t=j*2.39;add('ball','leaf',x+Math.cos(t)*s*.19,y+s*(.7+j*.047),z+Math.sin(t)*s*.19,s*.47,s*.41,s*.44,j%2?'#a18957':'#7c8155',t)}
+  for(let j=0;j<8;j++){
+   const t=j*2.15, c=j%2?'#c4a15a':'#8d8a52';
+   add('ball','leaf',x+Math.cos(t)*s*.22,y+s*(.68+j*.04),z+Math.sin(t)*s*.22,s*.34,s*.28,s*.32,c,t);
+   add('ball','leaf',x+Math.cos(t+.6)*s*.30,y+s*(.78+j*.03),z+Math.sin(t+.6)*s*.28,s*.22,s*.18,s*.2,j%2?'#d2b56a':'#9a9458',t+.4);
+  }
  }
  function flush(){
   for(const {geo,mat,list,layer} of pools.values()){

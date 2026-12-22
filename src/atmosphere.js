@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {height, riverX, seeded} from './land.js';
+import {makePlatformMaps, applyMaps} from './textures.js';
 
 export const ZONES={
  platform:{fog:'#1a242c',density:.014,hemi:1.28,sun:.55,label:'НОВОКУЗНЕЦК · ОКРАИНА'},
@@ -39,23 +40,27 @@ export function createAtmosphere(scene){
  const rand=seeded(41717);
  const mist=[];
  const mistMat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,
-  uniforms:{time:{value:0},opacity:{value:.11},tint:{value:new T.Color('#9aafb4')}},
-  vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 vUv; uniform float time; uniform float opacity; uniform vec3 tint;
+  transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
+  uniforms:{time:{value:0},opacity:{value:.10},tint:{value:new T.Color('#9aafb4')}},
+  vertexShader:`varying vec2 vUv; varying vec3 vW;
+   void main(){vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying vec2 vUv; varying vec3 vW; uniform float time; uniform float opacity; uniform vec3 tint;
+   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
    void main(){
     vec2 p=vUv*2.-1.;
     float d=dot(p,p);
-    float n=.55+.45*sin((vUv.x+time*.03)*9.+vUv.y*6.);
-    float a=smoothstep(1.,.18,d)*opacity*n;
-    if(a<.01)discard;
+    float n=noise(vUv*4.2+vec2(time*.025,time*.012))+.5*noise(vUv*9.-time*.02);
+    float a=smoothstep(1.,.12,d)*opacity*(.45+.55*n);
+    if(a<.012)discard;
     gl_FragColor=vec4(tint,a);
    }`
  });
- for(let i=0;i<7;i++){
-  const plane=new T.Mesh(new T.PlaneGeometry(16+rand()*10,9+rand()*6),mistMat.clone());
+ for(let i=0;i<9;i++){
+  const plane=new T.Mesh(new T.PlaneGeometry(18+rand()*12,10+rand()*7),mistMat.clone());
   plane.rotation.x=-Math.PI/2;
-  plane.position.set((rand()-.5)*28, .22+rand()*.18, 24-i*11);
+  plane.position.set((rand()-.5)*30, .18+rand()*.22, 26-i*10);
   plane.userData.skipSoftware=true;
   plane.renderOrder=4;
   scene.add(plane);
@@ -99,15 +104,43 @@ export function createAtmosphere(scene){
  scene.add(dust);
 
  const puddles=[];
- const puddleMat=new T.MeshStandardMaterial({color:'#1a2a30',roughness:.08,metalness:.55,transparent:true,opacity:.72});
- for(const [x,z,s] of [[-8,29.4,1.6],[-2,28.6,1.2],[4.2,29.8,1.8],[9.4,28.2,1.1],[-13.5,27.6,1.3],[1.2,36.2,1.4]]){
-  const p=new T.Mesh(new T.CircleGeometry(s,18).rotateX(-Math.PI/2),puddleMat);
-  p.position.set(x,Math.max(height(x,z)+.04,.19),z);
-  p.receiveShadow=true;
-  p.userData.skipSoftware=true;
-  scene.add(p);
-  puddles.push(p);
- }
+ const maps=makePlatformMaps(innerWidth<700?512:1024);
+ const wet=applyMaps(new T.MeshStandardMaterial({color:'#9aafb2',roughness:.28,metalness:.34}),maps,1.4);
+ wet.transparent=true;
+ wet.opacity=.92;
+ const deck=new T.Mesh(new T.PlaneGeometry(31.4,7.6,1,1).rotateX(-Math.PI/2),wet);
+ deck.position.set(-3,Math.max(height(-3,29)+.048,.205),29.15);
+ deck.receiveShadow=true;
+ deck.userData.skipSoftware=true;
+ scene.add(deck);
+ puddles.push(deck);
+
+ const ripple=new T.Mesh(new T.PlaneGeometry(31.4,7.6,24,10).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,toneMapped:false,
+  uniforms:{time:{value:0}},
+  vertexShader:`varying vec2 vUv; varying vec3 vW;
+   uniform float time;
+   void main(){
+    vUv=uv; vec3 p=position;
+    p.y+=sin(p.x*3.4+time*1.6)*sin(p.z*2.8-time*1.3)*.006;
+    vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz;
+    gl_Position=projectionMatrix*viewMatrix*w;
+   }`,
+  fragmentShader:`varying vec2 vUv; varying vec3 vW; uniform float time;
+   void main(){
+    float puddle=smoothstep(.42,.78,sin(vW.x*.55+1.7)*sin(vW.z*.62)+.35*sin(vW.x*1.3-vW.z*.9));
+    float wave=pow(.5+.5*sin(vW.x*14.+vW.z*11.-time*3.4),16.);
+    float a=puddle*(.05+wave*.16);
+    if(a<.02)discard;
+    gl_FragColor=vec4(vec3(.78,.86,.90),a);
+   }`
+ }));
+ ripple.position.copy(deck.position);
+ ripple.position.y+=.006;
+ ripple.userData.skipSoftware=true;
+ ripple.renderOrder=3;
+ scene.add(ripple);
+ puddles.push(ripple);
 
  const fogNow={color:new T.Color(ZONES.platform.fog),density:ZONES.platform.density};
  const tmp=new T.Color();
@@ -131,14 +164,18 @@ export function createAtmosphere(scene){
    dust.material.uniforms.time.value=elapsed;
    dust.position.x=x*.08;
    dust.position.z=z*.04;
+   ripple.material.uniforms.time.value=elapsed;
    for(let i=0;i<mist.length;i++){
     const m=mist[i];
     m.position.x=x+Math.sin(elapsed*.07+i)*4.2+(i%2?5:-6);
     m.position.z=z-10+i*6+Math.cos(elapsed*.05+i)*2;
     m.material.uniforms.time.value=elapsed;
-    m.material.uniforms.opacity.value=.07+.03*Math.sin(elapsed*.3+i);
-    m.rotation.z=elapsed*.015*(i%2?1:-1);
+    m.material.uniforms.opacity.value=.055+.025*Math.sin(elapsed*.3+i);
+    m.rotation.z=elapsed*.012*(i%2?1:-1);
    }
+   scene.traverse(o=>{
+    if(o.userData.lampVolume&&o.material?.uniforms?.time)o.material.uniforms.time.value=elapsed;
+   });
    return zone;
   }
  };

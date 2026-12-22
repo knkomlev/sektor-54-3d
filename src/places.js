@@ -28,12 +28,19 @@ export function createPlaces(scene,M){
  roof(x,y+4.31,z,14,6.9,1.3,'#3b5f6e');
  for(let i=0;i<5;i++){
   const a=x-5+i*2.52;
-  box(a,y+2.38,front+.045,1.46,1.74,.22,'#285b5c');
-  box(a,y+2.41,front+.18,1.13,1.48,.06,i===2?'#433f33':'#ffb85c','glow');
-  box(a,y+2.42,front+.22,1.24,.085,.085,ivory,'enamel');
-  box(a,y+2.42,front+.22,.08,1.55,.085,ivory,'enamel');
+  box(a,y+2.38,front+.02,1.52,1.80,.28,'#1d3334');
+  box(a,y+2.41,front+.16,1.18,1.50,.05,i===2?'#433f33':'#ffb85c','glow');
+  box(a,y+2.42,front+.24,1.28,.07,.07,ivory,'enamel');
+  box(a,y+2.42,front+.24,.07,1.58,.07,ivory,'enamel');
+  box(a,y+2.42,front+.25,.04,1.50,.04,'#d7c39a','enamel');
+  box(a,y+2.42,front+.25,1.16,.04,.04,'#d7c39a','enamel');
   box(a,y+1.57,front+.23,1.60,.14,.56,concrete,'conc');
   box(a,y+3.33,front+.21,1.67,.17,.46,concrete,'conc');
+  if(i!==2){
+   const spill=new T.PointLight('#ffb066',12,4.6,2);
+   spill.position.set(a,y+1.55,front+1.15);
+   scene.add(spill);
+  }
  }
  for(const a of [x-6.15,x+6.15]){box(a,y+2.42,front+.08,.40,3.43,.34,'#a5a18e','conc');box(a,y+3.91,front+.14,.51,.22,.46,ivory,'conc')}
  box(x,y+3.76,front+.28,3.4,.5,.13,'#504e3e','metal');
@@ -59,8 +66,9 @@ export function createPlaces(scene,M){
  for(const [a,b] of [[-8.3,28],[-7.5,28.5],[-5.7,29.3]])groundbox(a,b,.77,.62,.72,'#775f44');
  // Rails and a stationary freight wagon, alongside telegraph poles.
  for(let d=-35;d<51;d+=.83){
-  box(14.98,height(15,d)+.04,d,2.71,.16,.31,d%3?'#85755d':'#746653');
-  for(const off of [-.74,.74])box(15+off,height(15,d)+.17,d,.106,.13,.85,'#7e877e','metal')
+  box(14.98,height(15,d)+.035,d,2.78,.14,.28,d%3?'#6d5b45':'#5c4c3a','matte');
+  for(const spike of [-.92,.92])box(15+spike,height(15,d)+.12,d,.05,.08,.08,'#8a8174','metal');
+  for(const off of [-.74,.74])box(15+off,height(15,d)+.175,d,.09,.11,.88,'#9aa39c','metal')
  }
  for(const d of [14.5,22.3]){
   const yy=height(15,d);box(15,yy+1.65,d,2.86,1.8,7.23,d>15?'#a25341':'#8b4c42','enamel');box(15,yy+.56,d,2.87,.37,7.57,'#393e34','metal');barrier(15,d,2.94,7.5);
@@ -123,7 +131,11 @@ export function createPlaces(scene,M){
    beam([tx-q,y0,tz+side*q],[tx+q,y0,tz+side*q],.083,'#a0a494')
   }
  }
- box(tx,th+14.76,tz,.077,1.64,.077,'#849082','metal');add('ball','glow',tx,th+15.6,tz,.33,.32,.33,'#f79962');barrier(tx,tz,2.65,2.65);
+ box(tx,th+14.76,tz,.077,1.64,.077,'#849082','metal');
+ const beacon=new T.Mesh(new T.SphereGeometry(.15,14,12),new T.MeshBasicMaterial({color:'#ff4a38',toneMapped:false}));
+ beacon.position.set(tx,th+15.62,tz);beacon.userData.beacon=true;scene.add(beacon);
+ const beaconLight=new T.PointLight('#ff3a2a',16,9,2);beaconLight.position.copy(beacon.position);beaconLight.userData.beaconLight=true;scene.add(beaconLight);
+ barrier(tx,tz,2.65,2.65);
  // Environment scatter: groves with transitions, rock clusters, reeds and dry grass.
  for(let i=0;i<730;i++){
   const px=(rnd()-.5)*176,pz=rnd()*191-104;
@@ -137,7 +149,7 @@ export function createPlaces(scene,M){
   const px=(rnd()-.46)*125,pz=rnd()*149-88,yh=height(px,pz),d0=pathDist(px,pz,road),d1=pathDist(px,pz,branch);
   if((px>43&&px<54&&pz<-48&&pz>-60)||yh<-.70||Math.min(d0,d1)<1.9||(px>-19&&px<18&&pz>13&&pz<31)||(Math.abs(px+4)<4.2&&Math.abs(pz+65)<4.4)||Math.abs(px-15)<1.94&&pz>-41)continue;
   const s=.24+rnd()*.7;
-  add('tuft','grass',px,yh,pz,s,s,s,i%3===0?'#9b925e':i%3===1?'#667856':'#7f8e66',rnd()*6.28);
+  add('tuft','grass',px,yh,pz,s*1.05,s*1.18,s*1.05,i%3===0?'#8a8a52':i%3===1?'#5d734c':'#6f8358',rnd()*6.28);
  }
  for(let i=0;i<263;i++){
   const px=(rnd()-.48)*154,pz=rnd()*172-97,yh=height(px,pz);if((px>43&&px<55&&pz<-39&&pz>-60)||Math.min(pathDist(px,pz,road),pathDist(px,pz,branch),pathDist(px,pz,eastRoad))<3||yh<-.6)continue;

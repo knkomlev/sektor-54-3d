@@ -68,7 +68,7 @@ export function softwareRenderer(canvas){
      if(!chunks.has(k))chunks.set(k,[]);
      chunks.get(k).push({x,z,owner:o,fs:faceList(o,lm,color),grass});
     }
-   }else if(o.userData.signText){signs.push(o)}else if(o.isGroup){o.traverse(m=>{if(m.isMesh)mover.push(m)})}
+   }else if(o.userData.signText){signs.push(o)}else if(o.isGroup){o.traverse(m=>{if(m.isMesh&&!m.userData.skipSoftware&&m.material?.color)mover.push(m)})}
   });
   staticReady=true;
  }
