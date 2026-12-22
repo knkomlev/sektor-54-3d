@@ -3,10 +3,10 @@ import {height, riverX, seeded} from './land.js';
 import {makePlatformMaps, applyMaps} from './textures.js';
 
 export const ZONES={
- platform:{fog:'#526b85',density:.014,hemi:1.28,sun:.55,label:'НОВОКУЗНЕЦК · ОКРАИНА'},
- forest:{fog:'#476884',density:.018,hemi:1.12,sun:.42,label:'ЛЕСНОЙ ТРАКТ'},
- river:{fog:'#486d8e',density:.017,hemi:1.16,sun:.46,label:'ТОМЬ · МОСТ'},
- post:{fog:'#696380',density:.015,hemi:1.14,sun:.44,label:'ВОСТОЧНЫЙ БЕРЕГ · ДОРОЖНЫЙ ПОСТ'},
+ platform:{fog:'#1a242c',density:.014,hemi:1.28,sun:.55,label:'НОВОКУЗНЕЦК · ОКРАИНА'},
+ forest:{fog:'#1c2418',density:.018,hemi:1.12,sun:.42,label:'ЛЕСНОЙ ТРАКТ'},
+ river:{fog:'#152028',density:.017,hemi:1.16,sun:.46,label:'ТОМЬ · МОСТ'},
+ post:{fog:'#1a1c22',density:.015,hemi:1.14,sun:.44,label:'ВОСТОЧНЫЙ БЕРЕГ · ДОРОЖНЫЙ ПОСТ'},
 };
 
 export function zoneAt(x,z){

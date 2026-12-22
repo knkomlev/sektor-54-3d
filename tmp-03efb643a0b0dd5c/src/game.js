@@ -1,7 +1,3 @@
-import {entrance,gates,cabinViews,insideTarget,railClear,room,trainGoal,branchEcho} from './rail.js';
-import {railway,stations} from './expedition.js';
-import {interior,trainOutside} from './coach.js';
-import {sunrise,lightPool,timeGates,verge} from './skyline.js';
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -26,8 +22,7 @@ import {makeSurfaceMapsAsync, makePlatformMapsAsync} from './textures.js';
 
 const $=id=>document.getElementById(id);
 const viewName=new URLSearchParams(location.search).get('view');
-const interiors=Object.hasOwn(cabinViews,viewName)?cabinViews[viewName]:null;
-const preview=interiors?{...entrance,button:interiors.button,flags:{car:{...interiors},tape:viewName==='cab'}}:viewName==='train'?{x:10.1,z:37.5,yaw:-Math.PI/2,button:'К вагону № 7'}:Object.hasOwn(views,viewName)?views[viewName]:null;
+const preview=Object.hasOwn(views,viewName)?views[viewName]:null;
 
 const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<700;
 
@@ -36,7 +31,6 @@ export async function boot(){
  await nextFrame();
  let renderer, composer=null, software=false;
  try{
-  if(!$('view').getContext('webgl2',{antialias:!mobileView(),powerPreference:'high-performance',alpha:true}))throw new Error('Нет WebGL 2');
   renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!mobileView(),powerPreference:'high-performance'});
   if(!renderer.getContext())throw new Error('WebGL недоступен');
  }catch{
@@ -64,7 +58,7 @@ async function startWorld(renderer,composer,software){
  const mobile=mobileView();
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=mobile?1.31:1.36;
+ renderer.toneMappingExposure=software?1.05:1.16;
  if(renderer.shadowMap){renderer.shadowMap.enabled=!software;renderer.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap}
  let ratio=Math.min(window.devicePixelRatio||1, mobile?1.5:2);
  renderer.setPixelRatio(ratio);
@@ -73,11 +67,37 @@ async function startWorld(renderer,composer,software){
  scene.background=new T.Color('#0b0f14');
  scene.fog=new T.FogExp2('#1a242c',.017);
 
- const sky=sunrise(scene);
+ const sky=new T.Mesh(new T.SphereGeometry(190,40,24),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,fog:false,
+  uniforms:{sun:{value:new T.Vector3(-.62,.08,-.74).normalize()},time:{value:0}},
+  vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec3 dir;uniform vec3 sun;uniform float time;
+   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+   void main(){
+    vec3 n=normalize(dir);float h=clamp(n.y,0.,1.);
+    float g=max(0.,dot(n,sun));
+    vec3 zenith=vec3(.05,.08,.14);
+    vec3 mid=vec3(.14,.16,.22);
+    vec3 horizon=vec3(.55,.32,.16);
+    vec3 c=mix(horizon,mid,smoothstep(0.,.22,h));
+    c=mix(c,zenith,smoothstep(.18,.78,h));
+    c=mix(c,vec3(.55,.30,.14),pow(g,5.)*.42*(1.-h*.55));
+    c+=vec3(.72,.38,.12)*pow(g,42.)*.16;
+    float clouds=noise(n.xz*3.4+vec2(time*.008,0.))+.5*noise(n.xz*8.1-time*.006);
+    float band=smoothstep(.04,.18,h)*(1.-smoothstep(.42,.72,h));
+    c=mix(c,c+vec3(.08,.07,.06),smoothstep(.48,.78,clouds)*band*.55);
+    float stars=step(.992,hash(floor(n.xz*180.+n.y*90.)))*smoothstep(.28,.7,h);
+    c+=stars*.35;
+    gl_FragColor=vec4(c,1.);
+   }`
+ }));
+ sky.renderOrder=-999;scene.add(sky);
 
  const camera=new T.PerspectiveCamera(54,innerWidth/innerHeight,.12,280);
- const hemi=new T.HemisphereLight('#cbdeff','#ad7c60',2.2);scene.add(hemi);
- const sun=new T.DirectionalLight('#ffe4ba',1.6);scene.add(sun,sun.target);
+ const hemi=new T.HemisphereLight('#9aafb2','#3a3228',1.22);scene.add(hemi);
+ const sun=new T.DirectionalLight('#d7c4a0',.52);scene.add(sun,sun.target);
  sun.castShadow=!software;sun.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);
  Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:140});
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.03;
@@ -85,7 +105,7 @@ async function startWorld(renderer,composer,software){
  setLoadProgress(52,'Сборка перрона');
  await nextFrame();
  const tex=landscape(scene), m=models(scene,tex);
- createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);dressStation(scene,m);trainOutside(scene,m);if(!software)verge(m);m.flush();
+ createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);dressStation(scene,m);m.flush();
  const horizon=addHorizon(scene);
  if(!software){
   for(const light of scene.children.filter(o=>o.isPointLight&&o.position.y>2.15&&o.intensity>=18)){
@@ -93,18 +113,14 @@ async function startWorld(renderer,composer,software){
   }
  }
 
- const portals=timeGates(scene,software);
- const illuminate=software?()=>{}:lightPool(scene,mobile?4:7);
- illuminate(8,38);
  const traveler=createTraveler(scene);
- let coach=null, pitch=0, high=false;
  const beacons=[], beaconLights=[];
  scene.traverse(o=>{if(o.userData.beacon)beacons.push(o);if(o.userData.beaconLight)beaconLights.push(o)});
  const air=createAtmosphere(scene);
  const echoes=createEchoes(scene);
  const audio=createAudio();
 
- if(!software&&!mobile){
+ if(!software){
   try{
    composer=new EffectComposer(renderer);
    composer.addPass(new RenderPass(scene,camera));
@@ -118,7 +134,7 @@ async function startWorld(renderer,composer,software){
 
  let s=preview?{...defaults,x:preview.x,z:preview.z,...preview.flags}:readSave();
  let started=false,fullMap=false,dialog=false,radioOpen=false,near=null,zone='';
- let yaw=s.car?.yaw??preview?.yaw??-1.24,yawGoal=yaw,dist=5.7,distGoal=5.7,elapsed=0,flash=0,saveIn=0,dirty=false;
+ let yaw=preview?.yaw??.52,yawGoal=yaw,dist=5.7,distGoal=5.7,elapsed=0,flash=0,saveIn=0,dirty=false;
  let heading=yaw,stepMark=0,using=0,freq=52.4,radioKind='relay';
  const keys=new Set(), j={x:0,y:0,id:null};
  const vec=new T.Vector3(), cameraFocus=new T.Vector3(s.x,1.15,s.z-2.7);
@@ -139,30 +155,13 @@ async function startWorld(renderer,composer,software){
  });
 
  const can=$('view'), stick=$('joystick');
- const save=()=>{if(s.car)s.car.yaw=yaw;writeSave(s,preview)};
- function changePlace(p,inside=false){
-  if(dialog)closeEntry();
-  if(fullMap)showMap(false);
-  if(radioOpen)closeRadio();
-  resetMovement();near=null;orbit=null;zone='';pitch=0;
-  s.car=inside?{x:p.x,z:p.z,yaw:p.yaw}:null;
-  if(!inside){
-   s.x=p.x;s.z=p.z;traveler.player.position.set(p.x,floor(p.x,p.z),p.z);
-   cameraFocus.copy(traveler.player.position);cameraFocus.y+=1.2;
-  }
-  yaw=yawGoal=heading=p.yaw??Math.PI/2;
-  document.body.classList.toggle('aboard',inside);resize();save();updateObjective();
-  $('view').focus({preventScroll:true});
- }
- const rail=railway({state:()=>s,entry:openEntry,close:closeEntry,travel:changePlace,tune:openRadio,save:()=>{save();updateObjective()},audio});
- $('leaveTrain').onclick=()=>changePlace(entrance);
- $('toStation').onclick=()=>changePlace(gates[0]);
+ const save=()=>writeSave(s,preview);
  addEventListener('pagehide',save);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
  function resize(){
   const w=innerWidth,h=innerHeight;
-  camera.aspect=w/h;camera.fov=s.car?(w<630?86:74):w<630?61:54;camera.updateProjectionMatrix();
+  camera.aspect=w/h;camera.fov=w<630?61:54;camera.updateProjectionMatrix();
   renderer.setSize(w,h,false);
   composer?.setSize(w,h);
  }
@@ -170,7 +169,7 @@ async function startWorld(renderer,composer,software){
 
  const setText=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
  function message(t){setText($('feedback'),t);flash=3.6}
- function resetMovement(){keys.clear();j.x=j.y=0;j.id=null;if(stick.querySelector('i'))stick.querySelector('i').style.transform=''}
+ function resetMovement(){keys.clear();j.x=j.y=0;if(stick.querySelector('i'))stick.querySelector('i').style.transform=''}
  const playChrome=[$('world').querySelector('.hud'),$('mission'),$('scanner'),$('world').querySelector('.bottom'),stick,$('use'),$('touchActions')];
  function syncPanels(){
   const blocked=!started||fullMap||dialog||radioOpen;
@@ -186,11 +185,7 @@ async function startWorld(renderer,composer,software){
   if(on&&(!started||dialog||radioOpen))return;
   fullMap=on;$('mapbox').hidden=!on;$('mapKey').setAttribute('aria-expanded',String(on));
   syncPanels();resetMovement();
-  if(on){
-   $('mapTitle').textContent=s.car?room(s.car):'Окраина';
-   $('leaveTrain').hidden=!s.car;$('toStation').hidden=!!s.car;
-   $('railNote').textContent=s.car?'Тамбур → купе 6 → купе 7 → купе 8 → кабина. Точка на карте показывает выход.':'Световые кольца связывают перрон, лес, мост и пост. Вагон № 7 стоит на юге, у семафора.';
-   showFinds();$('closeMap').focus()}else $('mapKey').focus();
+  if(on){showFinds();$('closeMap').focus()}else $('mapKey').focus();
  }
  function showFinds(){
   const n=journalIds.filter(discovered).length;
@@ -210,9 +205,7 @@ async function startWorld(renderer,composer,software){
    d.li.dataset.done=String(discovered(id));
   }
  }
- function openEntry(k,title,copy,buttons=[],art=''){
-  $('journal').dataset.art=art;
-  $('closeEntry').textContent=art?'Закрыть':'Продолжить путь';
+ function openEntry(k,title,copy,buttons=[]){
   dialog=true;syncPanels();resetMovement();
   $('journal').hidden=false;$('entryKind').textContent=k;$('entryTitle').textContent=title;$('entryText').textContent=copy;
   $('entryActions').replaceChildren();
@@ -228,14 +221,9 @@ async function startWorld(renderer,composer,software){
   if(s.tuned){goal='Ответь на сигнал';lead='Кто-то вышел в эфир. Теперь реши, стоит ли называть своё имя.'}
   if(s.choice){goal=s.postNote?'Передай отметку на посту':'Найди дорожный пост';lead=s.postNote?'Войди в домик у шлагбаума и включи резервную рацию.':'Перейди Томь по мосту и сверни на север, к дорожному посту. Проверь журнал у шлагбаума.'}
   if(s.postSignal){goal='Кемерово услышало сигнал';lead='Дорожный пост оставил ориентир на будущее. Этот маршрут завершён; остальные находки доступны.'}
-  if(s.car)[goal,lead]=trainGoal(s);
-  else if(!s.trainEnd&&!s.tuned&&!s.battery){goal='Загляни в вагон № 7';lead='У янтарной двери на востоке нажми «Войти». Или исследуй станцию и ищи батарею у фасада.'}
-  else if(s.trainEnd&&!s.battery){lead=branchEcho(s)+' Найди батарею у фасада станции.'}
-  setText($('railStatus'),s.car?'Вагон № 7 · '+room(s.car):'Сектор 54');
   setText($('objective'),goal);setText($('lead'),lead);showFinds();
  }
 
- function currentLock(){return stations[radioKind]?tuneLock(freq,stations[radioKind][1],.04):tuneLock(freq)}
  function openRadio(kind){
   radioKind=kind;radioOpen=true;dialog=false;$('journal').hidden=true;
   freq=kind==='post'&&s.tuned?53.6:52.4;
@@ -243,11 +231,6 @@ async function startWorld(renderer,composer,software){
   $('radioDesk').hidden=false;
   $('radioTitle').textContent=kind==='post'?'Резервная рация':'Пульт ретранслятора';
   $('radioCopy').textContent=kind==='post'?'Восточный пост слушает ту же частоту. Поймай 54.0 МГц и передай позывной.':'На шкале три привычных канала, но живой голос держится около 54.0 МГц.';
-  if(stations[kind]){
-   $('radioTitle').textContent=stations[kind][0];
-   freq=kind==='lida'?53.6:kind==='duty'?54:53.4;
-   $('freqSlider').value=String(Math.round(freq*10));
-  }
   syncPanels();resetMovement();drawRadio();$('freqSlider').focus();
  }
  function closeRadio(){radioOpen=false;$('radioDesk').hidden=true;syncPanels();audio.setHiss(.1)}
@@ -262,7 +245,6 @@ async function startWorld(renderer,composer,software){
  function interact(){
   if(!near||dialog||fullMap||radioOpen||!started)return;
   using=.45;audio.ui();
-  if(s.car||near.id==='train'||near.id==='gate'){rail.interact(near);return}
   switch(near.id){
    case 'battery':s.battery=true;save();audio.pickup();openEntry(near.kind,'Батарея для рации','В чемодане осталась рабочая батарея. Забираешь её с собой: без неё старый пульт не включится.');break;
    case 'signal':s.signal=true;save();audio.pickup();openEntry(near.kind,'Поезд не пришёл','«04:17. Семь раз дали зелёный. Состав так и не ответил. Если радио оживёт, спросите дежурного с другого берега».');break;
@@ -287,21 +269,13 @@ async function startWorld(renderer,composer,software){
  }
 
  function begin(fromContinue){
-  document.body.classList.toggle('aboard',!!s.car);resize();
-  yaw=yawGoal=heading=s.car?.yaw??preview?.yaw??-1.24;
-  cameraFocus.copy(traveler.player.position);cameraFocus.y+=1.18;
   started=true;$('intro').hidden=true;document.body.classList.add('playing');
   syncPanels();zone='';resetMovement();updateObjective();
   audio.unlock();
   message(fromContinue?'Экспедиция продолжается. Сканер ловит слабые следы.':'Удерживай WASD для ходьбы. F — фонарь, сканер подскажет направление.');
-  if(compact.matches)message('Двигайся джойстиком. Проведи по сцене, чтобы повернуть камеру.');
+  if(matchMedia('(pointer:coarse)').matches)message('Двигайся джойстиком. Проведи по сцене, чтобы повернуть камеру.');
  }
 
- $('boardNow').hidden=!!preview;
- $('boardNow').onclick=()=>{
-  begin(true);changePlace(cabinViews.wagon,true);
-  message('Иди вперёд до второго проёма справа. Возвращайся на перрон через карту.');
- };
  if(preview){
   $('start').textContent=preview.button;$('previewNote').hidden=false;$('returnGame').hidden=false;$('continue').hidden=true;
  }else if(hasProgress(s)){
@@ -343,19 +317,14 @@ async function startWorld(renderer,composer,software){
  $('touchFlash').setAttribute('aria-pressed','true');
  $('touchFlash').onclick=toggleFlash;
  $('zoomView').onclick=()=>{
-  const top=high=!high;
+  const top=distGoal<10;
   distGoal=top?10.2:5.7;
   setText($('zoomView'),top?'Ближе':'Сверху');
  };
  $('freqSlider').oninput=()=>{freq=Number($('freqSlider').value)/10;audio.radioTick();drawRadio()};
  $('radioClose').onclick=closeRadio;
- for(const [id,d] of [['tuneLess',-1],['tuneMore',1]])$(id).onclick=()=>{const f=$('freqSlider');f.value=String(Number(f.value)+d);f.oninput()};
  $('radioLock').onclick=()=>{
-  const lock=currentLock();
-  if(stations[radioKind]){
-   if(!lock.locked){audio.radioTick();$('radioCopy').textContent='Пока слышен только шум. '+stations[radioKind][2];return}
-   audio.locked();closeRadio();rail.receive(radioKind);return
-  }
+  const lock=tuneLock(freq);
   if(!lock.locked){$('radioCopy').textContent='Шум не уходит. Подведи стрелку ближе к 54.0 МГц.';audio.setHiss(1-lock.clarity);return}
   audio.locked();audio.setHiss(.05);
   if(radioKind==='relay'){
@@ -406,8 +375,7 @@ async function startWorld(renderer,composer,software){
 
  let orbit=null;
  can.onpointerdown=e=>{if(!started||dialog||fullMap||radioOpen)return;orbit={id:e.pointerId,x:e.clientX,y:e.clientY};can.setPointerCapture(e.pointerId)};
- can.onpointermove=e=>{if(orbit?.id===e.pointerId){yawGoal-=(e.clientX-orbit.x)*.006;
-   pitch=clamp(pitch-(e.clientY-orbit.y)*.004,-.82,.48);orbit.x=e.clientX;orbit.y=e.clientY}};
+ can.onpointermove=e=>{if(orbit?.id===e.pointerId){yawGoal-=(e.clientX-orbit.x)*.006;orbit.x=e.clientX;orbit.y=e.clientY}};
  can.onpointerup=can.onpointercancel=can.onlostpointercapture=()=>{orbit=null};
  can.addEventListener('wheel',e=>{if(started&&!dialog&&!radioOpen){e.preventDefault();distGoal=clamp(distGoal+e.deltaY*.012,4.8,13.5)}},{passive:false});
 
@@ -427,8 +395,6 @@ async function startWorld(renderer,composer,software){
  line(routes,eastRoad,'#202d2d',4);line(routes,eastRoad,'#d4b68a',1.8);
  line(routes,dockTrail,'#ddc399',1.6,'3 3');line(routes,[[41,-20],[43,-32]],'#ddc399',1.3,'2 3');
  line(routes,[[14.8,58],[14.8,-35]],'#a3b6b1',1.3,'3 2');
- for(const g of gates)svg($('mapPins'),'circle',{cx:mapX(g.x),cy:mapZ(g.z),r:5,stroke:'#74ffe0',fill:'none','stroke-width':1.4});
- const carMark=svg($('mapPins'),'text',{x:mapX(15),y:mapZ(47)});carMark.textContent='Вагон 7';
  const markerOffset={battery:[-6,9],signal:[4,10],log:[-4,-6],look:[1,10],ferry:[0,-8],radio:[5,-7],postNote:[1,10],postSignal:[1,-8]};
  for(const mark of places){
   const c=document.createElementNS(ns,'circle'), t=document.createElementNS(ns,'text'), li=document.createElement('li');
@@ -459,7 +425,7 @@ async function startWorld(renderer,composer,software){
   $('scanNeedle').style.left=`${50+clamp(bearing,-1.2,1.2)/1.2*46}%`;
  }
  function drawRadio(){
-  const lock=currentLock();
+  const lock=tuneLock(freq);
   setText($('freqValue'),freq.toFixed(1));
   const c=radioScope,w=$('radioScope').width,h=$('radioScope').height;
   c.fillStyle='#07110e';c.fillRect(0,0,w,h);
@@ -473,18 +439,15 @@ async function startWorld(renderer,composer,software){
   }
   c.stroke();
   audio.setHiss(1-lock.clarity);
-  if(stations[radioKind]){
-   setText($('radioCopy'),lock.locked?'Сигнал чистый. Зафиксируй частоту.':stations[radioKind][2]);
-  }else if(lock.locked)setText($('radioCopy'),'Шипение почти исчезло — можно фиксировать канал.');
+  if(lock.locked)$('radioCopy').textContent='Частота села. Шипение почти исчезло — можно фиксировать канал.';
  }
 
  const clear=(x,z)=>isWalkable(x,z,m.solids);
- let prev=performance.now(), frames=0, lastR=0;
-
+ let prev=performance.now(), frames=0, lastR=0, introSpin=0;
+ const fogColor=new T.Color();
 
  function frame(now){
-  if(!started||document.hidden){prev=now;requestAnimationFrame(frame);return}
-  const dt=Math.min(software?.112:.05,Math.max(0,(now-prev)/1000));prev=now;elapsed+=dt;using=Math.max(0,using-dt);
+  const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;elapsed+=dt;using=Math.max(0,using-dt);
   const walking=started&&!dialog&&!fullMap&&!radioOpen;
   yawGoal+=walking?(+keys.has('KeyR')-+keys.has('KeyQ'))*dt*1.67:0;
   yaw=lerp(yaw,yawGoal,1-Math.exp(-11*dt));
@@ -493,38 +456,9 @@ async function startWorld(renderer,composer,software){
   const az=walking?(+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'))+j.y):0;
   const mag=Math.hypot(ax,az), v=mag>1?1/mag:1, cs=Math.cos(yaw), sn=Math.sin(yaw);
   const running=keys.has('ShiftLeft')||keys.has('ShiftRight');
-  const pace=s.car?(running?4.8:2.55):running?9.4:5.4;
+  const pace=running?9.4:6.2;
   const vx=(ax*cs+az*sn)*v, vz=(az*cs-ax*sn)*v;
   let changed=false, moved=false;
-  if(s.car){
-   if(!coach){coach=interior(software?{}:tex);coach.scene.userData.train=true}
-   const p=s.car;
-   if(mag>.05){
-    const x=p.x+vx*pace*dt,z=p.z+vz*pace*dt;
-    if(railClear(x,p.z)){p.x=x;moved=true}
-    if(railClear(p.x,z)){p.z=z;moved=true}
-    dirty=true;
-    const mark=Math.floor(elapsed*(running?3.5:2.4));
-    if(mark!==stepMark&&moved){stepMark=mark;audio.foot('bridge',running)}
-   }
-   if(dirty&&now-saveIn>660){dirty=false;saveIn=now;save()}
-   near=insideTarget(p,s);
-   const name=room(p);
-   setText($('railStatus'),name);
-   setText($('bearing'),name);
-   $('use').hidden=!near||!walking;
-   $('target').hidden=true;
-   if(near)setText($('use').lastElementChild,near.name);
-   $('touchUse').classList.toggle('is-ready',!!near&&walking);
-   if(fullMap){$('mapPlayer').setAttribute('cx',mapX(entrance.x));$('mapPlayer').setAttribute('cy',mapZ(entrance.z))}
-   camera.position.set(p.x,1.58+(moved?.027*Math.sin(elapsed*10):0),p.z);
-   camera.rotation.set(pitch-.085,yaw,0,'YXZ');
-   coach.torch.position.copy(camera.position);coach.torch.intensity=traveler.flashlight()?1.37:0;
-   if(radioOpen)drawRadio();else audio.setHiss(.085);
-   if((flash-=dt)<=0)setText($('feedback'),'');
-   renderer.render(coach.scene,camera);
-   requestAnimationFrame(frame);return
-  }
   if(mag>.05){
    const nx=s.x+vx*pace*dt, nz=s.z+vz*pace*dt;
    if(clear(nx,s.z)){s.x=nx;changed=true}
@@ -549,8 +483,8 @@ async function startWorld(renderer,composer,software){
   if(m.windTime)m.windTime.value=elapsed;
 
   const zoneInfo=air.update(dt,elapsed,s.x,s.z,scene.fog,tex.waterMat);
-  hemi.intensity=lerp(hemi.intensity,zoneInfo.hemi*1.93,1-Math.exp(-1.5*dt));
-  sun.intensity=lerp(sun.intensity,zoneInfo.sun*3.1,1-Math.exp(-1.5*dt));
+  hemi.intensity=lerp(hemi.intensity,zoneInfo.hemi,1-Math.exp(-1.5*dt));
+  sun.intensity=lerp(sun.intensity,zoneInfo.sun,1-Math.exp(-1.5*dt));
   audio.setZone(zoneAt(s.x,s.z));
 
   const echoHit=started&&walking?echoes.tick(s.x,s.z):null;
@@ -560,31 +494,22 @@ async function startWorld(renderer,composer,software){
    audio.setDrone(.8);
   }else if(echoes.seen.size)audio.setDrone(.25);
 
-  const targets=[...(!s.trainEnd?[entrance]:[]),
+  const targets=[
    ...places.filter(p=>!discovered(p.id)).map(p=>({...p,kind:'find'})),
    ...echoes.events.filter(e=>!echoes.seen.has(e.id)).map(e=>({...e,kind:'echo'}))
   ];
   const scan=scanSignal(s.x,s.z,heading,targets);
   if(started)drawScope(scan.strength,scan.bearing);
-  audio.setHiss(radioOpen?1-currentLock().clarity:.08+scan.strength*.35);
+  audio.setHiss(radioOpen?1-tuneLock(freq).clarity:.08+scan.strength*.35);
   if(radioOpen)drawRadio();
 
-  let cDist=dist;
-  const rise=high?1.35:clamp(.24-pitch,.025,1.4);
-  // Pull the camera forward if a wall would hide the explorer.
-  for(let d=.65;d<cDist;d+=.23){
-   const x=s.x+Math.sin(yaw)*d,z=s.z+Math.cos(yaw)*d;
-   if(m.solids.some(([a,b,w,h])=>Math.abs(x-a)<w+.12&&Math.abs(z-b)<h+.12)){
-    cDist=Math.max(1.45,d-.18);break
-   }
-  }
-  traveler.body.visible=cDist>2.32;
-  const cameraY=cDist*rise+.48;
+  const intro=!started;
+  if(intro){introSpin+=dt*.08;yaw=preview?.yaw??(.58+Math.sin(introSpin)*.12)}
+  const cDist=dist+(intro?2.4:0), cameraY=cDist*(intro?.22:.11)+(intro?2.3:1.02);
   vec.set(s.x-.85*Math.sin(yaw+.28),traveler.player.position.y+1.08,s.z-.85*Math.cos(yaw+.28));
   cameraFocus.lerp(vec,1-Math.exp(-8*dt));
   camera.position.set(cameraFocus.x+Math.sin(yaw)*cDist,cameraFocus.y+cameraY,cameraFocus.z+Math.cos(yaw)*cDist);
-  camera.lookAt(cameraFocus);
-  portals(elapsed,yaw);illuminate(s.x,s.z);sky.position.copy(camera.position);
+  camera.lookAt(cameraFocus);sky.position.copy(camera.position);
   if(sky.material.uniforms?.time)sky.material.uniforms.time.value=elapsed;
   sun.position.set(s.x-26,38,s.z+18);sun.target.position.set(s.x,0,s.z);
   const beaconOn=Math.sin(elapsed*4.2)>.15;
@@ -602,19 +527,13 @@ async function startWorld(renderer,composer,software){
    glow.position.y=floor(a.x,a.z)+1.22+Math.sin(elapsed*2.1)*.12;
    if(d<range){pick=a;range=d}
   }
-  for(const marker of [entrance,...gates]){
-   const d=Math.hypot(s.x-marker.x,s.z-marker.z);
-   if(d<range&&d<(marker===entrance?2.55:1.95)){
-    pick=marker===entrance?entrance:{...marker,id:'gate',name:'Перейти через разлом',place:marker};range=d
-   }
-  }
   near=pick;$('use').hidden=!near||!walking;
   $('touchUse').classList.toggle('is-ready',Boolean(near&&walking));
   if(near&&walking){
    setText($('use').lastElementChild,near.name);
    vec.set(near.x,floor(near.x,near.z)+1.7,near.z).project(camera);
    const left=innerWidth*(vec.x+1)/2, top=innerHeight*(1-vec.y)/2;
-   $('target').hidden=vec.z>1||left<74||left>innerWidth-74||top<95||top>innerHeight-65;
+   $('target').hidden=left<74||left>innerWidth-74||top<95||top>innerHeight-65;
    $('target').style.left=left+'px';$('target').style.top=top+'px';setText($('target'),near.name);
   }else $('target').hidden=true;
 
@@ -638,18 +557,16 @@ async function startWorld(renderer,composer,software){
   requestAnimationFrame(frame);
  }
 
- const lineText='Семь лет назад на этом перроне пропала твоя сестра. Сегодня она машет тебе из окна седьмого вагона.';
-  $('teletype').textContent=lineText;
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const lineText='Город замолчал в 04:17. На пустом перроне ещё горит свет. А старый ретранслятор зовёт кого-то по имени.';
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   $('teletype').textContent='';
   let i=0;const tick=()=>{if(i<=lineText.length){$('teletype').textContent=lineText.slice(0,i++);setTimeout(tick,12)}};
   tick();
  }
 
  syncPanels();updateObjective();
- document.getElementById("start").disabled=false;
  setLoadProgress(92,'Прогрев ламп');
-
+ try{renderer.compile?.(scene,camera)}catch{}
  setLoadProgress(100,'Эфир открыт');
  requestAnimationFrame(now=>{
   frame(now);

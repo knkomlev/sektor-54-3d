@@ -46,7 +46,7 @@ export function platform(scene,m){
     scene.add(spill);
    }
    // Contrasting detail colour, not merely a post-processing tint.
-   for(const z of [14.5]){
+   for(const z of [14.5,22.3]){
     const y=height(15,z);
     box(16.465,y+1.73,z,.078,1.52,1.55,'#8e483d','enamel');
     box(16.514,y+2.39,z,.026,.072,1.46,'#cc8c67','enamel');

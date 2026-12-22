@@ -35,7 +35,7 @@
  </div>
 </div>
 <main id="world" aria-label="Исследуемый мир Сектора 54">
- <canvas id="view" tabindex="-1" aria-label="Трёхмерная локация"></canvas>
+ <canvas id="view" aria-label="Трёхмерная локация"></canvas>
  <div class="vignette" aria-hidden="true"></div>
  <div class="grain" aria-hidden="true"></div>
 
@@ -44,7 +44,7 @@
    <div class="badge" aria-hidden="true">54</div>
    <div>
     <span class="over">ГРАНИ ИСТОРИЙ / ЭКСПЕДИЦИЯ</span>
-    <h1 id="railStatus">Сектор 54</h1>
+    <h1>Сектор 54</h1>
    </div>
   </div>
   <div class="compass" aria-hidden="true"><span class="tick"></span><strong id="bearing">С</strong><span class="tick"></span></div>
@@ -122,7 +122,7 @@
    <g class="mapNorth" aria-hidden="true"><path d="M178 30V12l-4 6m4-6 4 6" fill="none" stroke="#efcf9d" stroke-width="1.2"/><text x="178" y="40" text-anchor="middle">С</text></g>
    <g id="mapPins"></g><circle id="mapPlayer" r="4.5" fill="#75deeb" stroke="#132028" stroke-width="1.5"/>
   </svg>
-  <p id="railNote"></p><button id="leaveTrain" hidden>Выйти на перрон</button><button id="toStation" hidden>Вернуться к станции</button>
+  <p>Голубая точка показывает, где ты сейчас. До каждой метки нужно дойти пешком.</p>
   <details class="finds"><summary id="findCount">Находки</summary><ul id="findList"></ul></details>
   <a href="./" id="returnGame" hidden>Вернуться к своему сохранению</a>
   <a href="./atlas.html">Предыдущая версия: иллюстрированный атлас</a>
@@ -130,22 +130,22 @@
 
  <section class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
   <div class="intro-card">
-   <div class="dossier over"><span>ГРАНИ ИСТОРИЙ</span><span>04:17</span></div>
+   <div class="dossier over"><span>ДЕЛО 054</span><span>04:17</span></div>
    <p class="intro-place">КУЗБАСС · СТАНЦИЯ НОВОКУЗНЕЦК</p>
-   <h2 id="introTitle">Сектор <em>54</em><br><span>После сигнала</span></h2>
+   <h2 id="introTitle">После<br>сигнала</h2>
    <p class="intro-copy" id="teletype">Город замолчал в 04:17. На пустом перроне ещё горит свет. А старый ретранслятор зовёт кого-то по имени.</p>
    <div class="intro-actions">
-    <button id="start" disabled type="button">Начать экспедицию</button>
-    <button id="boardNow" hidden>Сразу в вагон</button><button id="continue" type="button" hidden>Продолжить</button>
+    <button id="start" type="button">Начать экспедицию</button>
+    <button id="continue" type="button" hidden>Продолжить</button>
    </div>
-   <small>Глава 1  /  Окно в 04:17</small>
+   <small>Маршрут 01 · Окраина Новокузнецка</small>
    <small id="previewNote" hidden>Осмотр не меняет твоё сохранение.</small>
   </div>
  </section>
 
  <section id="journal" role="dialog" aria-modal="true" aria-labelledby="entryTitle" hidden>
   <div class="intro-card">
-   <div id="entryScene" aria-hidden="true"></div><div class="over" id="entryKind">ПОЛЕВОЙ ЖУРНАЛ</div>
+   <div class="over" id="entryKind">ПОЛЕВОЙ ЖУРНАЛ</div>
    <h2 id="entryTitle"></h2>
    <p id="entryText"></p>
    <div id="entryActions"></div>
@@ -160,9 +160,9 @@
    <p id="radioCopy">Подстрой частоту. На 54.0 МГц эфир должен очиститься.</p>
    <div class="radio-readout"><span id="freqValue">52.4</span><small>МГц</small></div>
    <canvas id="radioScope" width="320" height="72" aria-hidden="true"></canvas>
-   <div class="tune"><button id="tuneLess" aria-label="Уменьшить частоту">−</button>
-    <input aria-label="Частота" id="freqSlider" type="range" min="520" max="560" value="524" step="1">
-   <button id="tuneMore" aria-label="Увеличить частоту">+</button></div>
+   <label class="tune">Подстройка
+    <input id="freqSlider" type="range" min="520" max="560" value="524" step="1">
+   </label>
    <div class="radio-actions">
     <button id="radioLock" type="button">Зафиксировать частоту</button>
     <button id="radioClose" class="windowbtn" type="button">Отойти от пульта</button>

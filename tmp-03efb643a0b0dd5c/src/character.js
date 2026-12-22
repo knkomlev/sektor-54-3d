@@ -1,5 +1,4 @@
 import * as T from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function rim(mat, color='#9eb4c4', power=2.2){
  const tint=new T.Color(color);
@@ -37,10 +36,10 @@ export function createTraveler(scene){
  const fur=new T.MeshStandardMaterial({color:'#6a5a48',roughness:.96});
 
  const mesh=(g,mat,x,y,z,parent=body)=>{const q=new T.Mesh(g,mat);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q};
- const box=(x,y,z,w,h,d,mat,p=body)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(w,h,d)*.21),mat,x,y,z,p);
+ const box=(x,y,z,w,h,d,mat,p=body)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z,p);
  const group=(x,y,z,p)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
- const hips=group(0,.93,0,body);
+ const hips=group(0,.94,0,body);
  mesh(new T.SphereGeometry(.15,12,10),pants,0,.02,0,hips).scale.set(1.25,.72,.9);
  box(0,.02,.01,.30,.16,.20,pants,hips);
 
@@ -53,80 +52,45 @@ export function createTraveler(scene){
  box(0,.46,-.12,.22,.16,.08,coatDark,torso);
 
  const hem=group(0,-.02,.02,torso);
+ const skirt=mesh(new T.CylinderGeometry(.23,.38,.64,14,1,true),coat,0,-.30,.02,hem);
+ skirt.material.side=T.DoubleSide;
+ const tailL=box(-.12,-.52,.16,.16,.42,.04,coatDark,hem);
+ const tailR=box(.12,-.52,.16,.16,.42,.04,coat,hem);
+ tailL.rotation.x=.08; tailR.rotation.x=.08;
+ const panels=[skirt,tailL,tailR];
 
- // Tailored canvas hem. A pair of independently animated vents clears the thighs.
- const shell=new T.CylinderGeometry(.224,.275,.37,32,5,true);
- const v=shell.attributes.position;
- for(let i=0;i<v.count;i++){
-  const u=Math.atan2(v.getX(i),v.getZ(i)), t=.5-v.getY(i)/.37;
-  const pleat=1+(.011+.045*t)*Math.sin(11*u+1.4*t)+.028*Math.cos(23*u-t);
-  v.setXYZ(i,v.getX(i)*pleat,v.getY(i)+.016*t*Math.cos(u*5),v.getZ(i)*.71*pleat);
- }
- shell.computeVertexNormals();
- mesh(shell,coat,0,-.157,0,hem);
- mesh(new T.CylinderGeometry(.24,.244,.065,24),strap,0,-.047,0,hem).scale.z=.76;
- const tailL=box(-.113,-.256,.151,.208,.20,.04,coatDark,hem);
- const tailR=box(.113,-.256,.151,.208,.20,.04,coat,hem);
- for(const side of [-1,1]){
-  const pocket=group(side*.232,-.179,.035,hem);
-  pocket.rotation.y=side*1.14;
-  box(0,0,0,.137,.151,.047,coatDark,pocket);
-  box(0,.054,.03,.145,.05,.024,coatEdge,pocket);
-  box(0,.049,.048,.018,.018,.009,brass,pocket);
- }
- const head=group(0,.615,-.02,torso);
+ const head=group(0,.64,-.02,torso);
  mesh(new T.SphereGeometry(.112,16,14),skin,0,.02,-.02,head).scale.set(.90,1.06,.88);
  mesh(new T.SphereGeometry(.028,8,6),skin,0,.01,-.12,head).scale.set(.7,.8,1.1);
  box(0,.055,-.10,.09,.018,.02,coatDark,head);
  mesh(new T.SphereGeometry(.162,16,12),knit,0,.08,.02,head).scale.set(1.16,.82,1.1);
- mesh(new T.SphereGeometry(.178,14,12,0,Math.PI*2,0,Math.PI*.62),knit,0,.036,.065,head).scale.set(.93,.8,.9);
+ mesh(new T.SphereGeometry(.178,14,12,0,Math.PI*2,0,Math.PI*.62),coatDark,0,.05,.06,head).scale.set(1.2,1.02,1.12);
  const flapL=mesh(new T.CapsuleGeometry(.048,.16,4,8),fur,-.18,-.04,.02,head);
  const flapR=mesh(new T.CapsuleGeometry(.048,.16,4,8),fur,.18,-.04,.02,head);
- flapL.rotation.z=.12; flapR.rotation.z=-.12;
- head.scale.setScalar(.9);
- mesh(new T.CylinderGeometry(.181,.183,.068,20),fur,0,.023,.02,head);
- mesh(new T.TorusGeometry(.164,.057,8,24),scarfMat,0,-.104,.022,head).rotation.x=1.42;
- for(let i=0;i<5;i++){
-  const a=i*.23-.46;
-  box(.18*Math.sin(a),.024,.02+.184*Math.cos(a),.018,.014,.008,i===2?brass:strap,head);
- }
+ flapL.rotation.z=.55; flapR.rotation.z=-.55;
  box(0,.02,-.13,.16,.05,.06,fur,head);
 
  const scarf=group(0,.50,.05,torso);
  mesh(new T.TorusGeometry(.125,.04,8,18),scarfMat,0,0,0,scarf).rotation.x=Math.PI/2.15;
- const scarfTail=mesh(new T.BoxGeometry(.11,.46,.04),scarfMat,.20,-.34,.16,scarf);
+ const scarfTail=mesh(new T.BoxGeometry(.11,.72,.04),scarfMat,.20,-.34,.16,scarf);
  scarfTail.rotation.z=.12;
  const scarfTail2=mesh(new T.BoxGeometry(.09,.58,.036),scarfMat,-.18,-.28,.15,scarf);
  scarfTail2.rotation.z=-.14;
 
- const packRoot=group(0,.214,.256,torso);
+ const packRoot=group(0,.28,.30,torso);
  box(0,.02,0,.34,.44,.20,pack,packRoot);
- box(0,-.105,.12,.32,.137,.094,pack,packRoot);
- box(0,-.058,.169,.31,.05,.024,strap,packRoot);
- box(0,.159,.108,.352,.125,.043,pack,packRoot);
- box(0,.092,.132,.308,.011,.014,brass,packRoot);
- mesh(new T.CylinderGeometry(.07,.07,.36,12),new T.MeshStandardMaterial({color:'#7d6c4e',roughness:.92}),.0,.286,.02,packRoot).rotation.z=Math.PI/2;
+ box(0,.02,.12,.34,.10,.06,pack,packRoot);
+ mesh(new T.CylinderGeometry(.07,.07,.36,12),new T.MeshStandardMaterial({color:'#7d6c4e',roughness:.92}),0,.28,.02,packRoot).rotation.z=Math.PI/2;
  box(0,.28,.02,.38,.04,.16,strap,packRoot);
  box(-.16,.06,.13,.10,.16,.07,radioMat,packRoot);
  box(-.16,.12,.17,.06,.03,.02,brass,packRoot);
  const radioLamp=mesh(new T.SphereGeometry(.018,10,8),phosphor,-.16,.02,.17,packRoot);
- const antenna=mesh(new T.CylinderGeometry(.006,.008,.61,6),brass,-.176,.409,.105,packRoot);
+ const antenna=mesh(new T.CylinderGeometry(.006,.008,.48,6),brass,.10,.30,.02,packRoot);
  antenna.rotation.z=-.08;
  box(-.16,.22,-.04,.055,.40,.045,strap,torso);
  box(.16,.22,-.04,.055,.40,.045,strap,torso);
  box(0,.40,-.16,.34,.04,.04,strap,torso);
 
- for(const side of [-1,1]){
-  box(.116*side,.02,.157,.025,.42,.019,strap,packRoot);
-  box(.116*side,-.036,.172,.042,.054,.013,brass,packRoot);
-  box(.116*side,-.036,.18,.025,.033,.01,strap,packRoot);
-  mesh(new T.TorusGeometry(.074,.011,5,16),strap,.12*side,.28,.02,packRoot).rotation.y=Math.PI/2;
- }
- const cv=document.createElement('canvas');cv.width=128;cv.height=96;
- const ctx=cv.getContext('2d');ctx.fillStyle='#ffe0a2';ctx.textAlign='center';ctx.font='bold 80px monospace';ctx.fillText('54',64,76);
- const stencil=new T.CanvasTexture(cv);stencil.colorSpace=T.SRGBColorSpace;
- const label=mesh(new T.PlaneGeometry(.121,.088),new T.MeshBasicMaterial({map:stencil,transparent:true}),0,.036,.151,packRoot);
- label.userData.skipSoftware=true;
  const flash=new T.Group();
  const beam=new T.SpotLight('#ffe2b0',0,26,.34,.72,1.2);
  beam.castShadow=typeof innerWidth==='number'&&innerWidth>=700;
@@ -141,10 +105,9 @@ export function createTraveler(scene){
  for(const a of [-1,1]){
   const shoulder=group(.25*a,.46,0,torso);
   mesh(new T.SphereGeometry(.07,10,8),coat,.01*a,0,0,shoulder);
-  mesh(new T.CapsuleGeometry(.079,.24,5,8),coat,.015*a,-.15,0,shoulder);
-  if(a===-1)for(const y of [-.115,-.169])mesh(new T.CylinderGeometry(.065,.065,.028,12),brass,-.015,y,0,shoulder);
+  mesh(new T.CapsuleGeometry(.058,.24,5,8),coat,.015*a,-.15,0,shoulder);
   const elbow=group(0,-.32,0,shoulder);
-  mesh(new T.CapsuleGeometry(.066,.20,5,8),coat,0,-.12,0,elbow);
+  mesh(new T.CapsuleGeometry(.05,.20,5,8),coat,0,-.12,0,elbow);
   mesh(new T.CylinderGeometry(.052,.048,.05,8),coatDark,0,-.24,0,elbow);
   const hand=mesh(new T.SphereGeometry(.042,10,8),glove,0,-.30,-.01,elbow);
   hand.scale.set(.9,1.15,.8);
@@ -168,10 +131,8 @@ export function createTraveler(scene){
   const thigh=group(.115*a,-.02,0,hips);
   mesh(new T.CapsuleGeometry(.078,.30,5,8),pants,0,-.18,0,thigh);
   const shin=group(0,-.40,0,thigh);
-  mesh(new T.CapsuleGeometry(.074,.26,5,8),pants,0,-.15,0,shin);
-  mesh(new T.CylinderGeometry(.082,.074,.19,10),boot,0,-.25,0,shin);
-  mesh(new T.CylinderGeometry(.086,.086,.036,10),strap,0,-.172,0,shin);
-  box(.064*a,-.218,.014,.054,.036,.064,brass,shin);
+  mesh(new T.CapsuleGeometry(.058,.26,5,8),pants,0,-.15,0,shin);
+  mesh(new T.CylinderGeometry(.062,.058,.08,8),boot,0,-.30,0,shin);
   const foot=box(0,-.38,-.07,.14,.10,.26,boot,shin);
   box(0,-.435,-.07,.15,.035,.28,sole,shin);
   foot.rotation.x=.04;
