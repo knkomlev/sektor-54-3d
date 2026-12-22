@@ -56,10 +56,10 @@ export function details(scene,m){
  box(sx,sy+2,sz,.17,3.8,.21,'#858374','metal');barrier(sx,sz,.40,.39);
  for(let i=0;i<5;i++)box(sx,sy+.64+i*.55,sz,.181,.22,.22,'#697d6d','metal');
  box(sx,sy+3.46,sz+.16,.48,.91,.23,'#263833','metal');
- for(let i=0;i<3;i++)add('cyl',i===1?'glow':'matte',sx,sy+3.19+i*.25,sz+.31,.19,.11,.19,i===1?'#ff9b4e':'#433432',0,Math.PI/2);
+ for(let i=0;i<3;i++)add('cyl',i!==1?'glow':'matte',sx,sy+3.19+i*.25,sz+.31,.19,.11,.19,i!==1?'#ff242b':'#433432',0,Math.PI/2);
  box(sx+.66,sy+.45,sz+.4,.67,.67,.46,'#526853','metal');
  box(sx+.66,sy+.819,sz+.44,.39,.042,.28,'#ddc69a','matte',.16);
- light(sx,sy+3.32,sz+.52,'#ff9944',11,5);
+ light(sx,sy+3.32,sz+.52,'#ff2a19',11,5);
  // Eastern landing: weathered ferry shelter, mooring posts, broken timber ramp.
  const x=43.0,z=-31.8,y=height(x,z);
  for(let i=0;i<10;i++)box(x+(i-4.5)*.49,y+.11,z,.465,.17,3.4,i%3?'#766752':'#8c7961');

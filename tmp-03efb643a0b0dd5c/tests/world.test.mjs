@@ -1,3 +1,5 @@
+import {trainOutside} from '../src/coach.js';
+import {gates,entrance} from '../src/rail.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -8,9 +10,9 @@ import {details} from '../src/detail.js';
 import {models,riverX} from '../src/land.js';
 import {createPlaces,places,floor,isWalkable} from '../src/places.js';
 
-global.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+global.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
 const scene=new T.Scene(),m=models(scene,{brick:null,concrete:null});
-createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);
+createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);trainOutside(scene,m);
 const ok=(x,z)=>isWalkable(x,z,m.solids);
 
 test('water blocks the player except on the continuous bridge deck',()=>{
@@ -34,7 +36,7 @@ test('the spawn can physically reach inspection range of all eight findings with
   const [x,z]=queue[k];
   for(const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]])if(!seen.has(key(a,b))&&ok(a,b)){seen.add(key(a,b));queue.push([a,b])}
  }
- for(const target of places)assert.ok(queue.some(([x,z])=>Math.hypot(target.x-x,target.z-z)<2.7),target.name);
+ for(const target of [...places,entrance,...gates])assert.ok(queue.some(([x,z])=>Math.hypot(target.x-x,target.z-z)<2.7),target.name);
 });
 
 test('ferry shelter has a walkable open front and a solid back',()=>{
@@ -42,7 +44,7 @@ test('ferry shelter has a walkable open front and a solid back',()=>{
 });
 
 test('inspection modes spawn on the same navigable map',()=>{
- for(const v of Object.values(views))assert.ok(ok(v.x,v.z),v.button);
+ for(const v of [...Object.values(views),...gates,entrance])assert.ok(ok(v.x,v.z),v.button);
 });
 
 test('the eastern cabin has a real walkable door, with no passage through the wall',()=>{

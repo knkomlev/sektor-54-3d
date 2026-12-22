@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function rim(mat, color='#9eb4c4', power=2.2){
  const tint=new T.Color(color);
@@ -36,7 +37,7 @@ export function createTraveler(scene){
  const fur=new T.MeshStandardMaterial({color:'#6a5a48',roughness:.96});
 
  const mesh=(g,mat,x,y,z,parent=body)=>{const q=new T.Mesh(g,mat);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q};
- const box=(x,y,z,w,h,d,mat,p=body)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z,p);
+ const box=(x,y,z,w,h,d,mat,p=body)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(w,h,d)*.21),mat,x,y,z,p);
  const group=(x,y,z,p)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
  const hips=group(0,.94,0,body);
@@ -72,7 +73,7 @@ export function createTraveler(scene){
 
  const scarf=group(0,.50,.05,torso);
  mesh(new T.TorusGeometry(.125,.04,8,18),scarfMat,0,0,0,scarf).rotation.x=Math.PI/2.15;
- const scarfTail=mesh(new T.BoxGeometry(.11,.72,.04),scarfMat,.20,-.34,.16,scarf);
+ const scarfTail=mesh(new T.BoxGeometry(.11,.46,.04),scarfMat,.20,-.34,.16,scarf);
  scarfTail.rotation.z=.12;
  const scarfTail2=mesh(new T.BoxGeometry(.09,.58,.036),scarfMat,-.18,-.28,.15,scarf);
  scarfTail2.rotation.z=-.14;
@@ -91,6 +92,17 @@ export function createTraveler(scene){
  box(.16,.22,-.04,.055,.40,.045,strap,torso);
  box(0,.40,-.16,.34,.04,.04,strap,torso);
 
+ for(const side of [-1,1]){
+  box(.116*side,.02,.157,.025,.42,.019,strap,packRoot);
+  box(.116*side,-.036,.172,.042,.054,.013,brass,packRoot);
+  box(.116*side,-.036,.18,.025,.033,.01,strap,packRoot);
+  mesh(new T.TorusGeometry(.074,.011,5,16),strap,.12*side,.28,.02,packRoot).rotation.y=Math.PI/2;
+ }
+ const cv=document.createElement('canvas');cv.width=128;cv.height=96;
+ const ctx=cv.getContext('2d');ctx.fillStyle='#ffe0a2';ctx.textAlign='center';ctx.font='bold 80px monospace';ctx.fillText('54',64,76);
+ const stencil=new T.CanvasTexture(cv);stencil.colorSpace=T.SRGBColorSpace;
+ const label=mesh(new T.PlaneGeometry(.143,.105),new T.MeshBasicMaterial({map:stencil,transparent:true}),0,.103,.155,packRoot);
+ label.userData.skipSoftware=true;
  const flash=new T.Group();
  const beam=new T.SpotLight('#ffe2b0',0,26,.34,.72,1.2);
  beam.castShadow=typeof innerWidth==='number'&&innerWidth>=700;
@@ -106,6 +118,7 @@ export function createTraveler(scene){
   const shoulder=group(.25*a,.46,0,torso);
   mesh(new T.SphereGeometry(.07,10,8),coat,.01*a,0,0,shoulder);
   mesh(new T.CapsuleGeometry(.058,.24,5,8),coat,.015*a,-.15,0,shoulder);
+  if(a===-1)for(const y of [-.115,-.169])mesh(new T.CylinderGeometry(.065,.065,.028,12),brass,-.015,y,0,shoulder);
   const elbow=group(0,-.32,0,shoulder);
   mesh(new T.CapsuleGeometry(.05,.20,5,8),coat,0,-.12,0,elbow);
   mesh(new T.CylinderGeometry(.052,.048,.05,8),coatDark,0,-.24,0,elbow);

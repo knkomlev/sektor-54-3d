@@ -16,6 +16,16 @@ export function softwareRenderer(canvas){
   riverFaces.push([a,c,b,...ca,true,1,false,[ca,cc,cb]],[b,c,d,...cd,true,1,false,[cb,cc,cd]]);
  }
  let frame=0,ratio=1,width=1,heightPx=1,focal=1,cx=0,cy=0,raster,background,rgba,depth;
+ let active=null;
+ const panorama=new Image();
+ function paintSky(){
+  if(!panorama.naturalWidth||!width)return;
+  const scale=Math.max(width/panorama.naturalWidth,heightPx/panorama.naturalHeight);
+  const w=panorama.naturalWidth*scale,h=panorama.naturalHeight*scale;
+  ctx.drawImage(panorama,(width-w)/2,(heightPx-h)/2,w,h);
+  background.set(new Uint32Array(ctx.getImageData(0,0,width,heightPx).data.buffer));
+ }
+ panorama.onload=paintSky;panorama.src='./assets/art/aurora.webp';
  let vp=[],staticReady=false, mover=[], lamps=[], signs=[], posX=0,posZ=0,lastTick=-100;
  function setSize(w,h){const f=Math.min(ratio,1000/w,710/h);width=view.width=Math.max(1,Math.floor(w*f));heightPx=view.height=Math.max(1,Math.floor(h*f));cx=width*.5;cy=heightPx*.5;
   raster=ctx.createImageData(width,heightPx);rgba=new Uint32Array(raster.data.buffer);depth=new Float32Array(width*heightPx);background=new Uint32Array(width*heightPx);
@@ -27,6 +37,7 @@ export function softwareRenderer(canvas){
     background[y*width+x]=(255<<24)|(b<<16)|(g<<8)|r;
    }
   }
+  paintSky();
  }
  function triangles(geo){
   if(geoCache.has(geo))return geoCache.get(geo);
@@ -58,6 +69,7 @@ export function softwareRenderer(canvas){
   scene.updateMatrixWorld(true);
   lamps=scene.children.filter(o=>o.isPointLight).map(o=>({...o.position,radius:Math.min(7,o.distance*.59)}));
   scene.children.forEach(o=>{
+   if(o.userData.skipSoftware)return;
    if(o.isInstancedMesh){
     const grass=o.material.side===T.DoubleSide;
     for(let i=0;i<o.count;i++){
@@ -169,19 +181,22 @@ export function softwareRenderer(canvas){
  }
  function render(scene,camera){
   const ms=performance.now();if(ms-lastTick<31)return;lastTick=ms;frame++;
-  if(!staticReady)init(scene);
+  if(active!==scene){
+    active=scene;staticReady=false;chunks.clear();mover=[];signs=[];lamps=[];
+   }
+   if(!staticReady)init(scene);
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);camP.copy(camera.position);
   right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);front.setFromMatrixColumn(camera.matrixWorld,2).negate();
   focal=cy/Math.tan(camera.fov*Math.PI/360);
   posX=camP.x+front.x*13;posZ=camP.z+front.z*13;
   vp=[];
   const xx=Math.floor(posX/2),zz=Math.floor(posZ/2);
-  for(let i=xx-28;i<=xx+28;i++)for(let j=zz-37;j<=zz+37;j++){
+  if(!scene.userData.train)for(let i=xx-28;i<=xx+28;i++)for(let j=zz-37;j<=zz+37;j++){
    const dx=i*2-camP.x,dz=j*2-camP.z,d=dx*front.x+dz*front.z;
    if(d< -10||d>77||Math.abs(dx*right.x+dz*right.z)>Math.max(15,d*1.17))continue;
    for(const t of tile(i,j))submit(t)
   }
-  for(const t of riverFaces)if(Math.abs(t[0][2]-posZ)<72)submit(t);
+  if(!scene.userData.train)for(const t of riverFaces)if(Math.abs(t[0][2]-posZ)<72)submit(t);
   const xc=Math.floor(posX/9),zc=Math.floor(posZ/9);
   for(let i=xc-7;i<=xc+7;i++)for(let j=zc-8;j<=zc+8;j++){
     const dx=i*9+4.5-camP.x,dz=j*9+4.5-camP.z,d=dx*front.x+dz*front.z;
@@ -189,11 +204,14 @@ export function softwareRenderer(canvas){
     for(const obj of chunks.get(i+','+j)??[]){
      if(!obj.owner.visible)continue;
      const x=obj.x-camP.x,z=obj.z-camP.z,d=x*front.x+z*front.z;
-     if(d< -4||d>76||obj.grass&&d>26||Math.abs(x*right.x+z*right.z)>Math.max(7,d*1.1))continue;
+     if(!scene.userData.train&&(d< -4||d>76||obj.grass&&d>26||Math.abs(x*right.x+z*right.z)>Math.max(7,d*1.1)))continue;
      for(const t of obj.fs)submit(t);
     }
   }
-  for(const o of mover)for(const t of faceList(o,o.matrixWorld,o.material.color))submit(t);
+  moving:for(const o of mover){
+   for(let p=o;p;p=p.parent)if(!p.visible)continue moving;
+   for(const t of faceList(o,o.matrixWorld,o.material.color))submit(t);
+  }
   // Dynamic geometry such as pickups is rendered from its current transform.
   for(const o of scene.children)if(o.isMesh&&o.visible&&!o.userData.skipSoftware&&(o.geometry.type==='TorusGeometry'||o.geometry.type==='OctahedronGeometry'||o.userData.pickup)){
    const dx=o.position.x-camP.x,dz=o.position.z-camP.z;
@@ -205,9 +223,10 @@ export function softwareRenderer(canvas){
   for(const t of vp)if(t[10])fillTriangle(t);
   ctx.putImageData(raster,0,0);
   for(const o of signs){
-   if(camP.z<=o.position.z)continue;
    const {x,y,z}=o.position,w=o.geometry.parameters.width*.5,h=o.geometry.parameters.height*.5;
-   const p=project([x,y,z]),a=project([x-w,y+h,z]),b=project([x+w,y+h,z]),c=project([x-w,y-h,z]);
+   const u=Math.cos(o.rotation.y),v=Math.sin(o.rotation.y);
+   if((camP.z-z)*u+(camP.x-x)*v<=0)continue;
+   const p=project([x,y,z]),a=project([x-w*u,y+h,z+w*v]),b=project([x+w*u,y+h,z-w*v]),c=project([x-w*u,y-h,z+w*v]);
    if(!p||!a||!b||!c||p[2]>53)continue;
    const ix=Math.round(p[0]),iy=Math.round(p[1]);if(ix<0||ix>=width||iy<0||iy>=heightPx||depth[iy*width+ix]>1/p[2]+.0015)continue;
    ctx.save();ctx.transform((b[0]-a[0])/512,(b[1]-a[1])/512,(c[0]-a[0])/92,(c[1]-a[1])/92,a[0],a[1]);ctx.drawImage(o.material.map.image,0,0,512,92);ctx.restore();

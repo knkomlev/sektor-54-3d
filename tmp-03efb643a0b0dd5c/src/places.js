@@ -72,7 +72,7 @@ export function createPlaces(scene,M){
   for(const spike of [-.92,.92])box(15+spike,height(15,d)+.12,d,.05,.08,.08,'#8a8174','metal');
   for(const off of [-.74,.74])box(15+off,height(15,d)+.20,d,.09,.09,.90,'#e7eeea','metal')
  }
- for(const d of [14.5,22.3]){
+ for(const d of [14.5]){
   const yy=height(15,d);box(15,yy+1.65,d,2.86,1.8,7.23,d>15?'#a25341':'#8b4c42','enamel');box(15,yy+.56,d,2.87,.37,7.57,'#393e34','metal');barrier(15,d,2.94,7.5);
   for(let j=0;j<13;j++){const v=d-3.52+j*.59;for(const o of [-1,1])box(15+o*1.46,yy+1.65,v,.085,1.83,.095,d>15?'#b66f55':'#bc7a56','enamel')}
   for(const v of [-2.75,2.75])for(const u of [-1.05,1.05])add('cyl','metal',15+u,yy+.46,d+v,.62,.21,.62,'#393e36',0,0,Math.PI/2);

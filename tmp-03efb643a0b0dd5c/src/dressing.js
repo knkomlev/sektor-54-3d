@@ -40,30 +40,6 @@ export function dressStation(scene,m){
   }
  }
 
- // Passenger coach on the siding, visible from the spawn apron.
- const cx=14.9, cz=33.4, cy=height(cx,cz);
- box(cx,cy+1.78,cz,2.85,2.05,9.2,'#6a4538','enamel');
- box(cx,cy+.62,cz,2.95,.38,9.4,'#2c302e','metal');
- box(cx,cy+2.92,cz,3.02,.22,9.3,'#3e4744','metal');
- box(cx,cy+2.55,cz,2.7,.28,8.8,'#5a3c32','enamel');
- for(let i=0;i<7;i++){
-  const z=cz-3.4+i*1.12;
-  box(cx-1.46,cy+1.86,z,.05,.78,.68,'#e0c898','glow');
-  box(cx+1.46,cy+1.86,z,.05,.78,.68,i===3?'#2c2824':'#d2bc90',i===3?'matte':'glow');
- }
- for(let i=0;i<8;i++){
-  box(cx+(i%2?.2:-.3),cy+1.2+(i%3)*.28,cz-3.6+i*1.05,.04,.18+r()*.3,.5,i%2?'#8a5340':'#a56a4c','enamel');
- }
- box(cx+1.52,cy+1.42,cz+1.3,.08,1.85,1.05,'#3a2a24','metal',.7);
- box(cx+2.05,cy+1.42,cz+1.85,.95,.08,.08,'#8a8174','metal');
- box(cx+1.7,cy+.55,cz+1.3,.7,.08,.9,'#4a4038','metal');
- for(const v of [-3.3,3.3])for(const u of [-1.02,1.02]){
-  add('cyl','metal',cx+u,cy+.46,cz+v,.62,.22,.62,'#2a2c2a',0,0,Math.PI/2);
-  add('cyl','metal',cx+u,cy+.46,cz+v,.28,.26,.28,'#8a8478',0,0,Math.PI/2);
- }
- box(cx,cy+1.1,cz-4.75,.4,.4,.3,'#3a403c','metal');
- barrier(cx,cz,3.1,9.4);
-
  // Cracked yard slabs and kerbs from the platform out to the spawn apron.
  for(let ix=0;ix<9;ix++)for(let iz=0;iz<6;iz++){
   const x=-14.4+ix*2.55+(iz%2)*.35, z=32.4+iz*2.15;

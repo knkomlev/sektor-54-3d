@@ -157,3 +157,107 @@ body.panel-open #joystick,body.panel-open .bottom,body.panel-open .mission,body.
 @media (prefers-reduced-motion:reduce){
  *,*::after{animation:none!important;transition:none!important}
 }
+
+@font-face{font-family:Rail;src:url('/assets/art/Oswald_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+:root{--warm:#ffc16d;--phosphor:#75ffde;--edge:#b1d5cd54}
+#loader{background:linear-gradient(#050f1a4d,#050b13aa),url('/assets/art/perron.webp') 46% center/cover}
+.loader-card{margin-top:42vh;border-radius:12px}
+#intro{padding:max(4vh,env(safe-area-inset-top)) 6vw max(5vh,env(safe-area-inset-bottom));place-items:center end;background:linear-gradient(90deg,transparent 23%,#040c1694 59%,#060c16e6),linear-gradient(0deg,#02081275,transparent 40%),url('/assets/art/perron.webp') 36% 45%/cover}
+#intro .intro-card{width:min(37vw,535px);text-shadow:0 2px 8px #000b}
+#intro .dossier{font-size:.77rem;max-width:100%;margin-bottom:28px}
+#intro .intro-place{font-size:.78rem}
+#intro #introTitle{font:700 clamp(54px,7vw,114px)/1.07 Rail,Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase;text-shadow:0 4px 28px #0005}
+#introTitle em{font-style:normal;color:var(--warm)}
+#introTitle span{display:block;color:#ffdaa4;font:700 clamp(15px,1.52vw,28px)/1.2 var(--mono);letter-spacing:.28em;margin-top:12px}
+.intro-copy,#entryText{font:clamp(17px,1.45vw,22px)/1.5 Georgia,serif;color:#f5eee2;min-height:auto;max-width:100%}
+.intro-actions{display:grid;grid-template-columns:1.35fr 1fr}
+.intro-actions button{min-width:0!important;padding:12px 8px;min-height:52px}
+#intro #continue{grid-column:1/-1;grid-row:1;background:#95f2cf}
+#boardNow{border-color:#b1fbecb5;background:linear-gradient(140deg,#16494cee,#122b36ee);color:#e1fffc}
+#journal,#radioDesk{display:flex;flex-direction:column;padding:14px;align-items:center;background:#030c15ab;backdrop-filter:blur(5px)}
+#journal .intro-card,.radio-panel{margin:auto;box-shadow:0 10px 60px #000b;border:1px solid #d5b58480;background:linear-gradient(134deg,#1d343b,#101c26 67%);border-radius:14px;width:min(540px,100%);overflow:hidden;flex:none}
+#journal h2,.radio-panel h2{font:700 clamp(26px,4vw,36px)/1.2 Rail,sans-serif}
+#entryScene{display:none;margin:-22px -22px 18px;aspect-ratio:16/8.9;max-height:43vh;background-size:200% 200%;background-image:url('/assets/art/train.webp')}
+#journal[data-art]:not([data-art=""]) #entryScene{display:block}
+#journal[data-art=corridor] #entryScene{background-position:right top}
+#journal[data-art=coupe] #entryScene{background-position:left bottom}
+#journal[data-art=cab] #entryScene{background-position:right bottom}
+#entryActions button:first-child,#radioLock,#leaveTrain,#toStation{background:linear-gradient(140deg,#ffcf86,#eda249);color:#201910}
+#closeEntry{margin-top:10px;width:100%;justify-content:center}
+#entryActions:empty{display:none}
+.tune{grid-template-columns:46px 1fr 46px;align-items:center}
+.tune input{min-height:44px;margin:0}
+#radioDesk .radio-panel{box-shadow:inset 0 0 0 4px #0e2427,0 6px 45px #000a}
+.radio-readout{border:1px solid #99bdaa6b;background:#081713;padding:8px 14px;border-radius:7px;line-height:1;text-shadow:0 0 14px #4fffaa77}
+#radioScope{border-radius:6px}
+#world .hud,.bottom{filter:drop-shadow(0 3px 6px #0007)}
+.hud button,.mission,.scanner,.compass,#zoomView,#feedback,.mapbox{backdrop-filter:blur(12px);border-radius:9px}
+.mission,.scanner{background:linear-gradient(135deg,#102131ec,#0b1925ad)}
+.identity h1{font:700 26px/1.2 Rail,sans-serif;letter-spacing:.025em}
+.hud .badge{border-radius:50%;clip-path:none;box-shadow:0 0 0 3px #201d1b,0 0 0 4px #eab4748c}
+.hud #hudCount{font-size:13px}
+#view:focus{outline:none}
+.aboard .scanner,.aboard #zoomView,.aboard .location,.aboard .compass,body.panel-open .hud,body.panel-open .target-label,body.panel-open #use{display:none}
+#use{box-shadow:0 3px 17px #0008;border-radius:7px;min-height:48px}
+body:has(#use:not([hidden])) #feedback{display:none}
+#feedback{pointer-events:none}
+#view{filter:saturate(1.19) contrast(1.04)}
+.aboard #view{filter:saturate(1.08)}
+@media(max-width:850px),(max-aspect-ratio:1/1){
+ #intro{place-items:end start;background:linear-gradient(0deg,#040911 2%,#030d1bdd 26%,#040d1780 54%,transparent 78%),url('/assets/art/perron.webp') 39% top/cover;padding:24px 6vw max(24px,env(safe-area-inset-bottom))}
+ #intro .intro-card{width:min(460px,100%)}
+ #intro .dossier{margin:0 0 10px}
+ #intro .intro-place{display:none}
+ #intro #introTitle{font-size:clamp(52px,15vw,80px);margin:10px 0 14px}
+ .intro-actions{margin-top:15px;gap:8px}
+ .intro-actions button{font-size:14px;min-height:46px}
+ #introTitle span{font-size:15px;margin-top:8px}
+ #intro .intro-copy{font-size:17px}
+ .identity .over,.compass{display:none}
+ .identity h1{font-size:20px}
+ .hud-actions button{padding:8px}
+}
+@media (pointer:coarse),(max-width:650px){
+ .hud-actions .windowbtn>span:not(#hudCount){display:none}
+ #use{left:50%;right:auto;translate:-50%;bottom:max(147px,calc(135px + env(safe-area-inset-bottom)));max-width:94vw;white-space:nowrap;font-size:.92rem}
+ body:has(#use:not([hidden])) .scanner{visibility:hidden}
+ #entryText{font-size:16px}
+ .target-label{display:none}
+ #entryActions button{font-size:14px}
+ .location strong{white-space:normal}
+ .intro-actions{grid-template-columns:1.33fr 1fr}
+ #objectiveToggle{font-size:12px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #intro{padding:12px 4vw;place-items:center end}
+ #intro .intro-card{width:53%}
+ #intro #introTitle{font-size:42px}
+ #intro .intro-place,#intro .dossier,#intro small,.scanner,.location{display:none}
+ #intro .intro-copy{font-size:16px}
+ #use{bottom:22px}
+ #journal .intro-card{width:min(740px,100%);padding:16px}
+ #entryScene{float:left;width:38%;margin:0 16px 5px 0;aspect-ratio:16/9}
+ #entryText{font-size:16px}
+ .mission{top:61px}
+}
+body:not(.playing) .graphics-note,body.panel-open .graphics-note{display:none}
+@media (pointer:coarse),(max-width:900px),(max-height:550px){
+ .graphics-note{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .hints{display:none}
+ .bottom{justify-content:flex-end}
+ .hud{top:max(8px,env(safe-area-inset-top))}
+ #radioDesk{padding:6px}
+ #radioDesk .radio-panel{padding:12px 18px}
+ #radioDesk .over{display:none}
+ #radioDesk h2{margin:0 0 3px;font-size:23px}
+ #radioScope{height:42px}
+ .radio-readout{font-size:24px;margin:6px 0}
+ .radio-actions{margin-top:5px}
+}
+@media(max-width:370px){
+ .identity h1{font-size:16px}
+ .hud-actions button{padding:6px}
+}
+#use:hover,#use:focus-visible,#intro #start:hover{color:#211605;background:linear-gradient(130deg,#ffe4a0,#ffae4d)}

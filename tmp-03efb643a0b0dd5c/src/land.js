@@ -28,7 +28,7 @@ export function landscape(scene){
  const groundMaps=texture('ground');
  const matGround=new T.MeshStandardMaterial({vertexColors:true,map:groundMaps.map,roughness:.86,roughnessMap:groundMaps.roughnessMap,bumpMap:groundMaps.bumpMap,bumpScale:.04});
  if(groundMaps.normalMap)matGround.normalMap=groundMaps.normalMap;
- groundMaps.map.repeat.set(28,28);groundMaps.roughnessMap.repeat.set(28,28);groundMaps.bumpMap.repeat.set(28,28);if(groundMaps.normalMap)groundMaps.normalMap.repeat.set(28,28);
+ groundMaps.map.repeat.set(1,1);groundMaps.roughnessMap.repeat.set(1,1);groundMaps.bumpMap.repeat.set(1,1);if(groundMaps.normalMap)groundMaps.normalMap.repeat.set(1,1);
  const segs=typeof innerWidth==='number'&&(innerWidth<700||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches))?80:128;
  const g=new T.PlaneGeometry(230,235,segs,segs).rotateX(-Math.PI/2).translate(0,0,-13),p=g.attributes.position,uv=g.attributes.uv,C=[];
  const greens=[color('#2a3c34'),color('#1c2c2a'),color('#3a4634')], sand=color('#6d6754'), wet=color('#152226'), gravel=color('#3c4442');
@@ -41,7 +41,7 @@ export function landscape(scene){
   const station=Math.max(1-smooth(14,22,Math.hypot((x+1)*.85,z-24)),1-smooth(2,4,Math.abs(x-15))*(1-smooth(41,59,Math.abs(z-17))));
   const forest=smooth(8,-18,z)*smooth(-52,-28,z);
   c.lerp(gold,forest*.28).lerp(gravel,.72*station).lerp(sand,(1-smooth(1.15,3.8,d))*(.63+b*.24)).lerp(wet,1-smooth(-.8,-.34,h));
-  c.multiplyScalar(.62+b*.28);C.push(c.r,c.g,c.b)
+  c.multiplyScalar(1.05+b*.42);C.push(c.r,c.g,c.b)
  }
  g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();
  const earth=new T.Mesh(g,matGround);earth.receiveShadow=true;scene.add(earth);
@@ -80,7 +80,7 @@ export function landscape(scene){
 export function models(scene,tex){
  const solids=[], pools=new Map(), dummy=new T.Object3D();let layer='';
  function group(label,fn){const saved=layer;layer=label;try{fn()}finally{layer=saved}}
- const geos={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,12),fir:new T.ConeGeometry(.5,1,10),stone:new T.DodecahedronGeometry(.54,0),ball:new T.IcosahedronGeometry(.52,2),roof:new T.CylinderGeometry(1,1,1,3,1,false,Math.PI)};
+ const geos={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,12),fir:new T.ConeGeometry(.5,1,10),stone:new T.DodecahedronGeometry(.54,0),ball:new T.IcosahedronGeometry(.52,0),roof:new T.CylinderGeometry(1,1,1,3,1,false,Math.PI)};
  const mats={
   enamel:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.36,metalness:.24}),tex.enamel?.map?tex.enamel:null,2),
   wet:applyMaps(new T.MeshStandardMaterial({color:0xffffff,roughness:.22,metalness:.28}),tex.wet?.map?tex.wet:null,3),
