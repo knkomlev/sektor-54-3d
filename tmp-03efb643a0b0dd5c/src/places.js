@@ -47,8 +47,10 @@ export function createPlaces(scene,M){
  const sign=document.createElement('canvas');sign.width=512;sign.height=92;const sc=sign.getContext('2d');sc.fillStyle='#1b5253';sc.fillRect(0,0,512,92);sc.fillStyle='#e7dacc';sc.font='bold 45px sans-serif';sc.textAlign='center';sc.fillText('НОВОКУЗНЕЦК',256,62);
  const plate=new T.CanvasTexture(sign);plate.colorSpace=T.SRGBColorSpace;const sp=new T.Mesh(new T.PlaneGeometry(3.2,.53),new T.MeshStandardMaterial({map:plate,roughness:.8}));sp.position.set(x,y+3.77,front+.37);sp.userData.signText='НОВОКУЗНЕЦК';scene.add(sp);
  const clockX=x-5.3,cy=y+4.5;
- const clock=add('cyl','matte',clockX,cy,front+.25,.82,.16,.82,'#e1d6b4',0,Math.PI/2);
- beam([clockX,cy,front+.35],[clockX+.18,cy-.12,front+.35],.045,'#343c35','matte');beam([clockX,cy,front+.35],[clockX+.25,cy-.31,front+.35],.033,'#343c35','matte');
+ add('cyl','matte',clockX,cy,front+.22,.78,.12,.78,'#d8ccb0',0,Math.PI/2);
+ const hourA=(4+17/60)/12*Math.PI*2, minuteA=17/60*Math.PI*2;
+ beam([clockX,cy,front+.34],[clockX+Math.sin(hourA)*.20,cy+Math.cos(hourA)*.20,front+.34],.035,'#24302c','matte');
+ beam([clockX,cy,front+.35],[clockX+Math.sin(minuteA)*.30,cy+Math.cos(minuteA)*.30,front+.35],.028,'#24302c','matte');
  // Station walkway and overhang.
  for(let i=0;i<18;i++)box(-4+i*.99,.06,28.5,.96,.20,4.0, i%3?'#607879':'#435966','wet');
  for(let i=0;i<16;i++)box(-4+i*1.04,.181,30.23,.9,.026,.13,'#dbad65');
@@ -68,7 +70,7 @@ export function createPlaces(scene,M){
  for(let d=-35;d<51;d+=.83){
   box(14.98,height(15,d)+.035,d,2.78,.14,.28,d%3?'#6d5b45':'#5c4c3a','matte');
   for(const spike of [-.92,.92])box(15+spike,height(15,d)+.12,d,.05,.08,.08,'#8a8174','metal');
-  for(const off of [-.74,.74])box(15+off,height(15,d)+.175,d,.09,.11,.88,'#9aa39c','metal')
+  for(const off of [-.74,.74])box(15+off,height(15,d)+.20,d,.09,.09,.90,'#e7eeea','metal')
  }
  for(const d of [14.5,22.3]){
   const yy=height(15,d);box(15,yy+1.65,d,2.86,1.8,7.23,d>15?'#a25341':'#8b4c42','enamel');box(15,yy+.56,d,2.87,.37,7.57,'#393e34','metal');barrier(15,d,2.94,7.5);
@@ -145,14 +147,16 @@ export function createPlaces(scene,M){
   if(rnd()<.16)birch(px,pz,s*.82);else pine(px,pz,s,rnd()<.35?1:0);
   if(s>4&&px>-52&&px<55&&pz>-84&&pz<58)barrier(px,pz,.70,.70);
  }
- for(let i=0;i<4900;i++){
+ const grassCount=typeof innerWidth==='number'&&innerWidth<700?1600:3600;
+ for(let i=0;i<grassCount;i++){
   const px=(rnd()-.46)*125,pz=rnd()*149-88,yh=height(px,pz),d0=pathDist(px,pz,road),d1=pathDist(px,pz,branch);
-  if((px>43&&px<54&&pz<-48&&pz>-60)||yh<-.70||Math.min(d0,d1)<1.9||(px>-19&&px<18&&pz>13&&pz<31)||(Math.abs(px+4)<4.2&&Math.abs(pz+65)<4.4)||Math.abs(px-15)<1.94&&pz>-41)continue;
+  if((px>43&&px<54&&pz<-48&&pz>-60)||yh<-.70||Math.min(d0,d1)<1.9||(px>-19&&px<18&&pz>13&&pz<46)||(Math.abs(px+4)<4.2&&Math.abs(pz+65)<4.4)||Math.abs(px-15)<1.94&&pz>-41)continue;
   const s=.24+rnd()*.7;
   add('tuft','grass',px,yh,pz,s*1.05,s*1.18,s*1.05,i%3===0?'#8a8a52':i%3===1?'#5d734c':'#6f8358',rnd()*6.28);
  }
  for(let i=0;i<263;i++){
   const px=(rnd()-.48)*154,pz=rnd()*172-97,yh=height(px,pz);if((px>43&&px<55&&pz<-39&&pz>-60)||Math.min(pathDist(px,pz,road),pathDist(px,pz,branch),pathDist(px,pz,eastRoad))<3||yh<-.6)continue;
+  if(px>-18&&px<13&&pz>24&&pz<47)continue;
   const s=.2+rnd()*1.8;add('stone','conc',px,yh+s*.19,pz,s,s*.71,s*.89,i%3?'#7b877c':'#a8a99a',rnd()*6.28,.22);
   if(s>1.35&&!(px>-22&&px<21&&pz>3&&pz<50)&&Math.hypot(px+4,pz+65)>8&&Math.hypot(px-49,pz+27)>5)barrier(px,pz,s*.68,s*.61)
  }

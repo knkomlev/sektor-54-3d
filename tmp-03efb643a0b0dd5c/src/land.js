@@ -21,15 +21,16 @@ export function height(x,z){
 }
 function color(s){return new T.Color(s)}
 function texture(kind){
- const mobile=typeof innerWidth==='number'&&innerWidth<700;
- return makeSurfaceMaps(kind, kind==='brick'?(mobile?512:1024):512);
+ return makeSurfaceMaps(kind);
 }
 function mapOf(tex){return tex?.map??tex??null}
 export function landscape(scene){
  const groundMaps=texture('ground');
- const matGround=new T.MeshStandardMaterial({vertexColors:true,map:groundMaps.map,roughness:.86,roughnessMap:groundMaps.roughnessMap,normalMap:groundMaps.normalMap,bumpMap:groundMaps.bumpMap,bumpScale:.04});
- groundMaps.map.repeat.set(28,28);groundMaps.normalMap.repeat.set(28,28);groundMaps.roughnessMap.repeat.set(28,28);groundMaps.bumpMap.repeat.set(28,28);
- const g=new T.PlaneGeometry(230,235,216,216).rotateX(-Math.PI/2).translate(0,0,-13),p=g.attributes.position,uv=g.attributes.uv,C=[];
+ const matGround=new T.MeshStandardMaterial({vertexColors:true,map:groundMaps.map,roughness:.86,roughnessMap:groundMaps.roughnessMap,bumpMap:groundMaps.bumpMap,bumpScale:.04});
+ if(groundMaps.normalMap)matGround.normalMap=groundMaps.normalMap;
+ groundMaps.map.repeat.set(28,28);groundMaps.roughnessMap.repeat.set(28,28);groundMaps.bumpMap.repeat.set(28,28);if(groundMaps.normalMap)groundMaps.normalMap.repeat.set(28,28);
+ const segs=typeof innerWidth==='number'&&(innerWidth<700||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches))?80:128;
+ const g=new T.PlaneGeometry(230,235,segs,segs).rotateX(-Math.PI/2).translate(0,0,-13),p=g.attributes.position,uv=g.attributes.uv,C=[];
  const greens=[color('#2a3c34'),color('#1c2c2a'),color('#3a4634')], sand=color('#6d6754'), wet=color('#152226'), gravel=color('#3c4442');
  const gold=color('#6a5330');
  for(let i=0;i<p.count;i++){

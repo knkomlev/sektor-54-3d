@@ -104,7 +104,7 @@ export function createAtmosphere(scene){
  scene.add(dust);
 
  const puddles=[];
- const maps=makePlatformMaps(innerWidth<700?512:1024);
+ const maps=makePlatformMaps();
  const wet=applyMaps(new T.MeshStandardMaterial({color:'#9aafb2',roughness:.28,metalness:.34}),maps,1.4);
  wet.transparent=true;
  wet.opacity=.92;
@@ -142,11 +142,36 @@ export function createAtmosphere(scene){
  scene.add(ripple);
  puddles.push(ripple);
 
+ const rainCount=typeof innerWidth==='number'&&innerWidth<700?260:640;
+ const rainPos=new Float32Array(rainCount*6);
+ for(let i=0;i<rainCount;i++){
+  const x=(rand()-.5)*42, y=rand()*9+.4, z=(rand()-.5)*42;
+  rainPos[i*6]=x; rainPos[i*6+1]=y; rainPos[i*6+2]=z;
+  rainPos[i*6+3]=x+.03; rainPos[i*6+4]=y-.55; rainPos[i*6+5]=z+.02;
+ }
+ const rainGeo=new T.BufferGeometry();
+ rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3));
+ const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:'#e7f0f2',transparent:true,opacity:.46,depthWrite:false,blending:T.AdditiveBlending}));
+ rain.userData.skipSoftware=true;
+ scene.add(rain);
+
+ const rings=[];
+ const ringMat=new T.MeshBasicMaterial({color:'#d5e4e6',transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide});
+ for(let i=0;i<7;i++){
+  const ring=new T.Mesh(new T.RingGeometry(.08,.12,18),ringMat.clone());
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(-8+rand()*16,Math.max(height(-3,34+rand()*8)+.09,.22),33+rand()*10);
+  ring.userData.skipSoftware=true;
+  ring.userData.phase=rand();
+  scene.add(ring);
+  rings.push(ring);
+ }
+
  const fogNow={color:new T.Color(ZONES.platform.fog),density:ZONES.platform.density};
  const tmp=new T.Color();
 
  return {
-  dust,mist,puddles,fogNow,
+  dust,mist,puddles,fogNow,rain,
   update(dt,elapsed,x,z,sceneFog,waterMat){
    const zone=ZONES[zoneAt(x,z)];
    tmp.set(zone.fog);
@@ -165,6 +190,21 @@ export function createAtmosphere(scene){
    dust.position.x=x*.08;
    dust.position.z=z*.04;
    ripple.material.uniforms.time.value=elapsed;
+   rain.position.set(x,0,z);
+   const rp=rain.geometry.attributes.position;
+   for(let i=0;i<rainCount;i++){
+    let y=rp.getY(i*2)-dt*8.2;
+    if(y<.1)y=8.0+rand()*1.6;
+    rp.setY(i*2,y);
+    rp.setY(i*2+1,y-.55);
+   }
+   rp.needsUpdate=true;
+   for(const ring of rings){
+    const t=(elapsed*.7+ring.userData.phase)%1;
+    const s=.4+t*2.4;
+    ring.scale.set(s,s,s);
+    ring.material.opacity=.32*(1-t);
+   }
    for(let i=0;i<mist.length;i++){
     const m=mist[i];
     m.position.x=x+Math.sin(elapsed*.07+i)*4.2+(i%2?5:-6);

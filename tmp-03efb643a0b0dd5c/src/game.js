@@ -10,20 +10,28 @@ import {frontier,views} from './frontier.js';
 import {platform} from './platform.js';
 import {details} from './detail.js';
 import {softwareRenderer} from './paint.js';
-import {createTraveler, addLampVolume} from './character.js';
+import {createTraveler, addLampGlow} from './character.js';
 import {createAtmosphere,createEchoes,districtName,surfaceAt,zoneAt} from './atmosphere.js';
 import {createAudio} from './audio.js';
 import {scanSignal,tuneLock} from './scanner.js';
 import {defaults,readSave,writeSave,hasProgress} from './save.js';
+import {dressStation} from './dressing.js';
+import {addHorizon} from './horizon.js';
+import {setLoadProgress, hideLoader, nextFrame} from './loader.js';
+import {makeSurfaceMapsAsync, makePlatformMapsAsync} from './textures.js';
 
 const $=id=>document.getElementById(id);
 const viewName=new URLSearchParams(location.search).get('view');
 const preview=Object.hasOwn(views,viewName)?views[viewName]:null;
 
-export function boot(){
+const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<700;
+
+export async function boot(){
+ setLoadProgress(12,'Лампа прогрева');
+ await nextFrame();
  let renderer, composer=null, software=false;
  try{
-  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
+  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!mobileView(),powerPreference:'high-performance'});
   if(!renderer.getContext())throw new Error('WebGL недоступен');
  }catch{
   renderer=softwareRenderer($('view'));
@@ -33,15 +41,26 @@ export function boot(){
   note.textContent='Упрощённая графика';
   $('world').append(note);
  }
- if(renderer)startWorld(renderer,composer,software);
+ if(!software){
+  setLoadProgress(28,'Катушки текстур');
+  const kinds=['ground','brick','concrete','wet','wood','enamel'];
+  for(let i=0;i<kinds.length;i++){
+   setLoadProgress(28+i*4,'Катушки текстур');
+   await makeSurfaceMapsAsync(kinds[i], nextFrame);
+  }
+  await makePlatformMapsAsync(nextFrame);
+  await nextFrame();
+ }
+ if(renderer)await startWorld(renderer,composer,software);
 }
 
-function startWorld(renderer,composer,software){
+async function startWorld(renderer,composer,software){
+ const mobile=mobileView();
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=software?1.05:1.18;
- if(renderer.shadowMap){renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap}
- let ratio=Math.min(window.devicePixelRatio||1,2);
+ renderer.toneMappingExposure=software?1.05:1.16;
+ if(renderer.shadowMap){renderer.shadowMap.enabled=!software;renderer.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap}
+ let ratio=Math.min(window.devicePixelRatio||1, mobile?1.5:2);
  renderer.setPixelRatio(ratio);
 
  const scene=new T.Scene();
@@ -79,15 +98,18 @@ function startWorld(renderer,composer,software){
  const camera=new T.PerspectiveCamera(54,innerWidth/innerHeight,.12,280);
  const hemi=new T.HemisphereLight('#9aafb2','#3a3228',1.22);scene.add(hemi);
  const sun=new T.DirectionalLight('#d7c4a0',.52);scene.add(sun,sun.target);
- sun.castShadow=!software;sun.shadow.mapSize.set(1024,1024);
+ sun.castShadow=!software;sun.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);
  Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:140});
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.03;
 
+ setLoadProgress(52,'Сборка перрона');
+ await nextFrame();
  const tex=landscape(scene), m=models(scene,tex);
- createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);m.flush();
+ createPlaces(scene,m);details(scene,m);platform(scene,m);frontier(scene,m);makePost(scene,m);dressStation(scene,m);m.flush();
+ const horizon=addHorizon(scene);
  if(!software){
   for(const light of scene.children.filter(o=>o.isPointLight&&o.position.y>2.15&&o.intensity>=18)){
-   addLampVolume(scene,light.position.x,light.position.y,light.position.z,light.position.y>4?1.15:.82);
+   addLampGlow(scene,light.position.x,light.position.y,light.position.z,light.position.y>4?1.2:.9);
   }
  }
 
@@ -102,7 +124,8 @@ function startWorld(renderer,composer,software){
   try{
    composer=new EffectComposer(renderer);
    composer.addPass(new RenderPass(scene,camera));
-   const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.18,.32,.92);
+   const bloomScale=mobile?.5:1;
+   const bloom=new UnrealBloomPass(new T.Vector2(innerWidth*bloomScale,innerHeight*bloomScale),mobile?.12:.18,.28,.92);
    composer.addPass(bloom);
    composer.addPass(new OutputPass());
    composer.setPixelRatio(ratio);
@@ -111,7 +134,7 @@ function startWorld(renderer,composer,software){
 
  let s=preview?{...defaults,x:preview.x,z:preview.z,...preview.flags}:readSave();
  let started=false,fullMap=false,dialog=false,radioOpen=false,near=null,zone='';
- let yaw=preview?.yaw??.25,yawGoal=yaw,dist=9.7,distGoal=9.7,elapsed=0,flash=0,saveIn=0,dirty=false;
+ let yaw=preview?.yaw??.52,yawGoal=yaw,dist=5.7,distGoal=5.7,elapsed=0,flash=0,saveIn=0,dirty=false;
  let heading=yaw,stepMark=0,using=0,freq=52.4,radioKind='relay';
  const keys=new Set(), j={x:0,y:0,id:null};
  const vec=new T.Vector3(), cameraFocus=new T.Vector3(s.x,1.15,s.z-2.7);
@@ -294,8 +317,8 @@ function startWorld(renderer,composer,software){
  $('touchFlash').setAttribute('aria-pressed','true');
  $('touchFlash').onclick=toggleFlash;
  $('zoomView').onclick=()=>{
-  const top=distGoal<11;
-  distGoal=top?12.8:9.7;
+  const top=distGoal<10;
+  distGoal=top?10.2:5.7;
   setText($('zoomView'),top?'Ближе':'Сверху');
  };
  $('freqSlider').oninput=()=>{freq=Number($('freqSlider').value)/10;audio.radioTick();drawRadio()};
@@ -354,7 +377,7 @@ function startWorld(renderer,composer,software){
  can.onpointerdown=e=>{if(!started||dialog||fullMap||radioOpen)return;orbit={id:e.pointerId,x:e.clientX,y:e.clientY};can.setPointerCapture(e.pointerId)};
  can.onpointermove=e=>{if(orbit?.id===e.pointerId){yawGoal-=(e.clientX-orbit.x)*.006;orbit.x=e.clientX;orbit.y=e.clientY}};
  can.onpointerup=can.onpointercancel=can.onlostpointercapture=()=>{orbit=null};
- can.addEventListener('wheel',e=>{if(started&&!dialog&&!radioOpen){e.preventDefault();distGoal=clamp(distGoal+e.deltaY*.012,7.4,17)}},{passive:false});
+ can.addEventListener('wheel',e=>{if(started&&!dialog&&!radioOpen){e.preventDefault();distGoal=clamp(distGoal+e.deltaY*.012,4.8,13.5)}},{passive:false});
 
  const ns='http://www.w3.org/2000/svg', mapX=x=>89+x*1.78, mapZ=z=>145+z*1.57;
  function svg(parent,tag,attributes){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);parent.append(el);return el}
@@ -481,10 +504,10 @@ function startWorld(renderer,composer,software){
   if(radioOpen)drawRadio();
 
   const intro=!started;
-  if(intro){introSpin+=dt*.08;yaw=preview?.yaw??(.55+Math.sin(introSpin)*.18)}
-  const cDist=dist+(intro?3.4:0), cameraY=cDist*(intro?.34:.27)+(intro?3.3:1.95);
-  vec.set(s.x-1.6*Math.sin(yaw),traveler.player.position.y+1.12,s.z-1.6*Math.cos(yaw));
-  cameraFocus.lerp(vec,1-Math.exp(-9*dt));
+  if(intro){introSpin+=dt*.08;yaw=preview?.yaw??(.58+Math.sin(introSpin)*.12)}
+  const cDist=dist+(intro?2.4:0), cameraY=cDist*(intro?.22:.11)+(intro?2.3:1.02);
+  vec.set(s.x-.85*Math.sin(yaw+.28),traveler.player.position.y+1.08,s.z-.85*Math.cos(yaw+.28));
+  cameraFocus.lerp(vec,1-Math.exp(-8*dt));
   camera.position.set(cameraFocus.x+Math.sin(yaw)*cDist,cameraFocus.y+cameraY,cameraFocus.z+Math.cos(yaw)*cDist);
   camera.lookAt(cameraFocus);sky.position.copy(camera.position);
   if(sky.material.uniforms?.time)sky.material.uniforms.time.value=elapsed;
@@ -492,6 +515,7 @@ function startWorld(renderer,composer,software){
   const beaconOn=Math.sin(elapsed*4.2)>.15;
   for(const beacon of beacons)beacon.material.color.set(beaconOn?'#ff4a38':'#4a1814');
   for(const light of beaconLights)light.intensity=beaconOn?18:1.2;
+  horizon.update(elapsed);
 
   let pick=null, range=2.8;
   for(const {a,item,glow} of rings){
@@ -525,9 +549,9 @@ function startWorld(renderer,composer,software){
   if(fullMap){$('mapPlayer').setAttribute('cx',mapX(s.x));$('mapPlayer').setAttribute('cy',mapZ(s.z))}
   flash-=dt;if(flash<=0&&$('feedback').textContent)$('feedback').textContent='';
 
-  if(composer)composer.render();else renderer.render(scene,camera);
+  if(composer&&elapsed>.05)composer.render();else renderer.render(scene,camera);
   if(now-lastR>1000){
-   if(lastR&&frames<18&&ratio>1.25){ratio=Math.max(1.25,ratio-.15);renderer.setPixelRatio(ratio);composer?.setPixelRatio(ratio);resize()}
+   if(lastR&&frames<(mobile?16:20)&&ratio>(mobile?1:1.25)){ratio=Math.max(mobile?1:1.25,ratio-.15);renderer.setPixelRatio(ratio);composer?.setPixelRatio(ratio);resize()}
    lastR=now;frames=0;
   }else frames++;
   requestAnimationFrame(frame);
@@ -540,5 +564,12 @@ function startWorld(renderer,composer,software){
   tick();
  }
 
- syncPanels();updateObjective();requestAnimationFrame(frame);
+ syncPanels();updateObjective();
+ setLoadProgress(92,'Прогрев ламп');
+ try{renderer.compile?.(scene,camera)}catch{}
+ setLoadProgress(100,'Эфир открыт');
+ requestAnimationFrame(now=>{
+  frame(now);
+  hideLoader();
+ });
 }
