@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {models,seeded} from './land.js';
 import {berths} from './rail.js';
 
@@ -59,7 +60,8 @@ export function trainOutside(scene,m){
 export function interior(tex={}){
  const scene=new T.Scene(),m=models(scene,tex),{box:b,add,beam}=m;
  m.mats.fabric=new T.MeshStandardMaterial({roughness:.98});
- m.geos.pillow=new T.SphereGeometry(.5,12,8);
+ m.geos.pillow=new RoundedBoxGeometry(1,1,1,3,.29);
+ m.geos.petal=new T.SphereGeometry(.5,10,6);
  m.geos.handle=new T.TorusGeometry(.5,.086,6,18);
  const rand=seeded(417),cyl=(x,y,z,w,h,c,mat='metal',rx=0)=>add('cyl',mat,x,y,z,w,h,w,c,0,rx);
  scene.background=new T.Color('#425980');scene.fog=new T.FogExp2('#4d3832',.032);
@@ -115,14 +117,13 @@ export function interior(tex={}){
    b(-.508,1.24,z+s*.66,.075,2.46,.06,gold,'metal');
    for(const y of [.41,1.87]){
     b(.9,y,a,2.34,.19,1,deep);
-    b(.9,y+.146,a,2.32,.16,.99,'#a33642','fabric');
+    b(.9,y+.146,a,2.32,.16,.99,'#822b39','fabric');
     b(.91,y+.202,a-s*.481,2.29,.03,.041,gold);
-    add('pillow','fabric',1.794,y+.536,a,.282,.648,.784,'#fff5dc',0,0,-.34);
-    b(1.653,y+.50,a,.034,.054,.74,'#b64430','fabric',0,0,-.34);
+    add('pillow','fabric',1.77,y+.523,a,.26,.56,.792,'#f3e5cd',s*.06,s*.03,-.52);
     b(.24,y+.256,a,.54,.064,.96,'#cbd1c4','fabric');
     b(.24,y+.29,a,.05,.01,.95,'#9b3530');
    }
-   b(.91,1.29,z+s*1.89,2.35,.76,.14,'#8a3543','fabric');
+   b(.91,1.29,z+s*1.89,2.35,.76,.14,'#6d2c37','fabric');
   }
   b(-.43,2.59,z,.13,.51,1.45,deep);
   sign(scene,-.51,2.57,z,'КУПЕ  '+(7-z/4),1.08,.32,-Math.PI/2);
@@ -140,7 +141,7 @@ export function interior(tex={}){
     const a=1.92+Math.cos(i*1.3)*.129,h=1.3+rand()*.22,d=z+.433+Math.sin(i*1.3)*.096;
     beam([1.989,1.08,z+.419],[a,h,d],.008,deep);
     for(let j=0;j<4;j++)add('ball','fabric',a+rand()*.065,h+rand()*.053,d+rand()*.06,.047,.051,.048,j?'#fb481f':'#ffc049');
-    add('pillow','fabric',a,h-.063,d,.046,.16,.063,'#ffc347',.4,.22,i%2?-.96:.96);
+    add('petal','fabric',a,h-.063,d,.046,.16,.063,'#ffc347',.4,.22,i%2?-.96:.96);
    }
   }
   b(1.45,.856,z,.26,.024,.37,ivory,'matte',.22);
