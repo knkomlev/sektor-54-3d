@@ -80,9 +80,9 @@ export function dressStation(scene,m){
  box(markX,my+1.85,markZ+.03,.42,.08,.02,'#2a3330','matte');
 
  // Extra lamp poles and sagging wires across the yard.
- pole(4.4,38.6,4.6);
+ pole(6.4,42.7,4.6);
  pole(-11.2,37.2,4.4);
- const poles=[[-.9,36],[4.4,38.6],[8.7,19],[-11.2,37.2],[-7,12],[4.2,38]];
+ const poles=[[-.9,36],[6.4,42.7],[8.7,19],[-11.2,37.2],[-7,12],[6.4,42.7]];
  for(let i=0;i<poles.length-1;i++){
   const [x1,z1]=poles[i],[x2,z2]=poles[i+1];
   const y1=height(x1,z1)+4.35, y2=height(x2,z2)+4.35;

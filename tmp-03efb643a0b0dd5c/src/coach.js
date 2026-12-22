@@ -58,6 +58,9 @@ export function trainOutside(scene,m){
 }
 export function interior(tex={}){
  const scene=new T.Scene(),m=models(scene,tex),{box:b,add,beam}=m;
+ m.mats.fabric=new T.MeshStandardMaterial({roughness:.98});
+ m.geos.pillow=new T.SphereGeometry(.5,12,8);
+ m.geos.handle=new T.TorusGeometry(.5,.086,6,18);
  const rand=seeded(417),cyl=(x,y,z,w,h,c,mat='metal',rx=0)=>add('cyl',mat,x,y,z,w,h,w,c,0,rx);
  scene.background=new T.Color('#425980');scene.fog=new T.FogExp2('#4d3832',.032);
  scene.add(new T.HemisphereLight('#ffe3bf','#8b7379',1.45));
@@ -75,7 +78,7 @@ export function interior(tex={}){
  b(1.81,1.15,7.25,.71,2.35,1.32,teal,'metal');
  for(let i=0;i<9;i++)b(1.44,1.78+i*.048,7.25,.024,.021,.84,ink);
  for(let i=0;i<24;i++)b(-2.06+i*.18,.002,-1.12,.17,.018,18.96,i%2?oak:'#815338');
- b(-1.29,.022,.94,1.19,.023,14.18,'#8e233a');
+ b(-1.29,.022,.94,1.19,.023,14.18,'#8e233a','fabric');
  for(const s of [-1,1]){
   b(-1.29+s*.48,.039,.94,.041,.008,14.18,gold);
   b(2.19*s,.46,-1.12,.13,.92,19.05,deep);
@@ -112,13 +115,14 @@ export function interior(tex={}){
    b(-.508,1.24,z+s*.66,.075,2.46,.06,gold,'metal');
    for(const y of [.41,1.87]){
     b(.9,y,a,2.34,.19,1,deep);
-    b(.9,y+.146,a,2.32,.16,.99,'#a33642');
+    b(.9,y+.146,a,2.32,.16,.99,'#a33642','fabric');
     b(.91,y+.202,a-s*.481,2.29,.03,.041,gold);
-    add('ball','matte',1.69,y+.29,a,.64,.26,.88,'#fff5dc');
-    b(.24,y+.256,a,.54,.064,.96,'#a9b5b4');
+    add('pillow','fabric',1.794,y+.536,a,.282,.648,.784,'#fff5dc',0,0,-.34);
+    b(1.653,y+.50,a,.034,.054,.74,'#b64430','fabric',0,0,-.34);
+    b(.24,y+.256,a,.54,.064,.96,'#cbd1c4','fabric');
     b(.24,y+.29,a,.05,.01,.95,'#9b3530');
    }
-   b(.91,1.29,z+s*1.89,2.35,.76,.14,'#742b35');
+   b(.91,1.29,z+s*1.89,2.35,.76,.14,'#8a3543','fabric');
   }
   b(-.43,2.59,z,.13,.51,1.45,deep);
   sign(scene,-.51,2.57,z,'КУПЕ  '+(7-z/4),1.08,.32,-Math.PI/2);
@@ -127,6 +131,18 @@ export function interior(tex={}){
   cyl(1.89,1.36,z-.29,.34,.19,'#ffcf74','glow');cyl(1.89,1.48,z-.29,.34,.04,gold);
   bulb(scene,1.65,1.37,z-.25,'#ffac4a',3.3,2.7);
   cyl(1.77,.964,z+.27,.14,.23,ivory);cyl(1.77,1.08,z+.27,.12,.012,deep);
+  cyl(1.77,.865,z+.27,.21,.03,gold);
+  for(const y of [.91,1,1.072])cyl(1.77,y,z+.27,.149,.012,gold);
+  add('handle','metal',1.77,.966,z+.365,.11,.14,.12,gold,Math.PI/2);
+  if(z===0){
+   cyl(1.989,1.008,z+.419,.112,.235,teal,'enamel');
+   for(let i=0;i<5;i++){
+    const a=1.92+Math.cos(i*1.3)*.129,h=1.3+rand()*.22,d=z+.433+Math.sin(i*1.3)*.096;
+    beam([1.989,1.08,z+.419],[a,h,d],.008,deep);
+    for(let j=0;j<4;j++)add('ball','fabric',a+rand()*.065,h+rand()*.053,d+rand()*.06,.047,.051,.048,j?'#fb481f':'#ffc049');
+    add('pillow','fabric',a,h-.063,d,.046,.16,.063,'#ffc347',.4,.22,i%2?-.96:.96);
+   }
+  }
   b(1.45,.856,z,.26,.024,.37,ivory,'matte',.22);
   if(z===0){
    b(1.4,.895,z,.23,.05,.31,ink);b(1.4,.923,z,.18,.009,.27,'#f8ba67');
